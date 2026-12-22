@@ -71,6 +71,24 @@ class ParentRepository {
         return ParentNotice.fromJson(r.data!);
       });
 
+  /// PAR-002 알림 센터 (커서 = 마지막 항목 id)
+  Future<List<ParentNotification>> notifications({String? before, int limit = 20}) => _call(() async {
+        final r = await _dio.get<List<dynamic>>('me/notifications', options: _me, queryParameters: {
+          if (before != null) 'before': before,
+          'limit': limit,
+        });
+        return r.data!.map((e) => ParentNotification.fromJson(e as Map<String, dynamic>)).toList();
+      });
+
+  Future<int> unreadNotificationCount() => _call(() async {
+        final r = await _dio.get<Map<String, dynamic>>('me/notifications/unread-count', options: _me);
+        return (r.data!['count'] as num).toInt();
+      });
+
+  /// 이 알림과 그보다 오래된 알림을 읽음으로
+  Future<void> markNotificationsRead(String upTo) =>
+      _call(() => _dio.post<void>('me/notifications/read', options: _me, data: {'upTo': upTo}));
+
   /// 상세 화면 최초 진입 = 열람 (푸시 수신만으로는 열람 아님). 재호출해도 최초 시각 유지
   Future<void> markNoticeRead(String id) => _call(() => _dio.post<void>('me/notices/$id/read', options: _me));
 

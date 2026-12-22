@@ -84,6 +84,11 @@ class ApiClient {
     return res.data!;
   }
 
+  /// AUTH-004 임시 비밀번호 메일 요청. 가입 여부와 관계없이 202(본문 없음)
+  Future<void> requestTemporaryPassword(String email) async {
+    await _raw.post<void>('auth/password/temp', data: {'email': email});
+  }
+
   /// 로그인 전 공개 API (학부모 가입·약관 조회)
   Future<T> publicGet<T>(String path, {Map<String, dynamic>? query}) async {
     final res = await _raw.get<T>(path, queryParameters: query);

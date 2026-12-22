@@ -168,3 +168,47 @@ final pendingTermsProvider = FutureProvider.autoDispose<List<Terms>>((ref) {
   ref.watch(authControllerProvider.select((s) => s.user?.id));
   return ref.watch(parentRepositoryProvider).pendingTerms();
 });
+
+/// PAR-002 알림 센터. 불러오면 가장 최근 알림까지 서버에 읽음 처리한다 (목록의 안 읽음 표시는 이번에 볼 동안 남긴다)
+class NotificationsController extends AutoDisposeAsyncNotifier<PagedState<ParentNotification>> {
+  @override
+  Future<PagedState<ParentNotification>> build() async {
+    final repo = ref.read(parentRepositoryProvider);
+    final items = await repo.notifications(limit: _pageSize);
+    if (items.isNotEmpty) {
+      try {
+        await repo.markNotificationsRead(items.first.id);
+        ref.invalidate(unreadNotificationCountProvider);
+      } catch (_) {
+        // 읽음 처리에 실패해도 목록은 보여 준다 (다음에 열 때 다시 시도)
+      }
+    }
+    return PagedState(items: items, done: items.length < _pageSize);
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+
+  Future<void> loadMore() async {
+    final s = state.valueOrNull;
+    if (s == null || s.loadingMore || s.done || s.items.isEmpty) return;
+    state = AsyncData(s.copyWith(loadingMore: true));
+    try {
+      final more = await ref.read(parentRepositoryProvider).notifications(before: s.items.last.id, limit: _pageSize);
+      state = AsyncData(s.copyWith(items: [...s.items, ...more], loadingMore: false, done: more.length < _pageSize));
+    } catch (_) {
+      state = AsyncData(s.copyWith(loadingMore: false));
+    }
+  }
+}
+
+final notificationsProvider =
+    AsyncNotifierProvider.autoDispose<NotificationsController, PagedState<ParentNotification>>(NotificationsController.new);
+
+/// 홈 상단 종 아이콘의 안 읽음 표시
+final unreadNotificationCountProvider = FutureProvider<int>((ref) {
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  return ref.watch(parentRepositoryProvider).unreadNotificationCount();
+});

@@ -114,7 +114,7 @@ class _StaffCheckInScreenState extends ConsumerState<StaffCheckInScreen> {
               Text(tr('{0}월 {1}일', [DateTime.now().month, DateTime.now().day]), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Text(status, style: const TextStyle(color: AppColors.textSecondary)),
-              if (done && rec.workedMinutes != null) Text(tr('근무 {0}시간 {1}분', [rec.workedMinutes! ~/ 60, rec.workedMinutes! % 60])),
+              if (done && rec!.workedMinutes != null) Text(tr('근무 {0}시간 {1}분', [rec.workedMinutes! ~/ 60, rec.workedMinutes! % 60])),
               const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,

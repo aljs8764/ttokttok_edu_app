@@ -57,7 +57,7 @@ class NoticeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final when = n.sentAt == null ? '' : _relative(n.sentAt!);
+    final when = n.sentAt == null ? '' : relativeTime(n.sentAt!);
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -93,14 +93,6 @@ class NoticeTile extends StatelessWidget {
       ),
     );
   }
-
-  static String _relative(DateTime t) {
-    final diff = DateTime.now().difference(t);
-    if (diff.inMinutes < 1) return tr('방금');
-    if (diff.inMinutes < 60) return tr('{0}분 전', [diff.inMinutes]);
-    if (diff.inHours < 24 && DateUtils.isSameDay(t, DateTime.now())) return DateFormat('HH:mm').format(t);
-    return DateFormat('M/d HH:mm').format(t);
-  }
 }
 
 class _Tag extends StatelessWidget {
@@ -115,4 +107,13 @@ class _Tag extends StatelessWidget {
         decoration: BoxDecoration(border: Border.all(color: color), borderRadius: BorderRadius.circular(4)),
         child: Text(text, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
       );
+}
+
+/// "방금 · 5분 전 · 14:20 · 3/2 14:20"
+String relativeTime(DateTime t) {
+  final diff = DateTime.now().difference(t);
+  if (diff.inMinutes < 1) return tr('방금');
+  if (diff.inMinutes < 60) return tr('{0}분 전', [diff.inMinutes]);
+  if (diff.inHours < 24 && DateUtils.isSameDay(t, DateTime.now())) return DateFormat('HH:mm').format(t);
+  return DateFormat('M/d HH:mm').format(t);
 }
