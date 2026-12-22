@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/logo_mark.dart';
 import '../../core/push/push_service.dart';
@@ -32,6 +33,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
   StreamSubscription<PushPayload>? _pushSub;
   StreamSubscription<Map<String, dynamic>>? _userSub;
   Timer? _refreshDebounce;
+  Timer? _inboxRefresh;
   final _dirty = <String>{};
 
   static const _titles = ['홈', '알림장', '일정', '행사', '더보기'];
@@ -54,10 +56,12 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
     _pushSub?.cancel();
     _userSub?.cancel();
     _refreshDebounce?.cancel();
+    _inboxRefresh?.cancel();
     super.dispose();
   }
 
   void _onPush(PushPayload p) {
+    ref.invalidate(unreadNotificationCountProvider);
     switch (p.type) {
       case 'attendance':
       case 'attendance_missing':
@@ -101,6 +105,11 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
       for (final k in kinds) {
         _onPush(PushPayload({'type': k}));
       }
+      // 알림 센터 기록은 워커가 소켓보다 조금 늦게 남긴다 — 푸시를 못 받는 기기도 표시가 맞도록 한 번 더 읽는다
+      _inboxRefresh?.cancel();
+      _inboxRefresh = Timer(const Duration(seconds: 3), () {
+        if (mounted) ref.invalidate(unreadNotificationCountProvider);
+      });
     });
   }
 
@@ -111,6 +120,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
       ref.invalidate(timelineProvider);
       ref.invalidate(noticesProvider);
       ref.invalidate(eventsProvider);
+      ref.invalidate(unreadNotificationCountProvider);
     }
   }
 
@@ -118,6 +128,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
   Widget build(BuildContext context) {
     final tab = ref.watch(parentTabProvider);
     final unread = ref.watch(unreadNoticeCountProvider);
+    final unreadAlerts = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
     final pendingRsvp = ref.watch(eventsProvider).valueOrNull?.where((e) => e.needsAnswer).length ?? 0;
 
     Widget badged(IconData icon, int n) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: Icon(icon));
@@ -135,7 +146,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
               ])
             : Text(ref.t(_titles[tab])),
         actions: [
-          // 알림 센터 화면(PAR-002)이 생기기 전까지는 알림장 탭으로 보낸다
+          // PAR-002 알림 센터
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Material(
@@ -143,8 +154,8 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen> with Widget
               borderRadius: BorderRadius.circular(14),
               child: IconButton(
                 tooltip: tr('알림'),
-                onPressed: () => ref.read(parentTabProvider.notifier).state = 1,
-                icon: Badge(smallSize: 8, isLabelVisible: unread > 0, child: const Icon(Icons.notifications_none_rounded)),
+                onPressed: () => context.push('/notifications'),
+                icon: Badge(smallSize: 8, isLabelVisible: unreadAlerts > 0, child: const Icon(Icons.notifications_none_rounded)),
               ),
             ),
           ),

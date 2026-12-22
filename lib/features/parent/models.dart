@@ -388,3 +388,34 @@ class Terms {
         version: (j['version'] as num).toInt(),
       );
 }
+
+/// PAR-002 알림 센터 한 건. data 는 푸시 data 와 같다
+class ParentNotification {
+  const ParentNotification({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.data,
+    required this.read,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final Map<String, String> data;
+  final bool read;
+  final DateTime createdAt;
+
+  factory ParentNotification.fromJson(Map<String, dynamic> j) => ParentNotification(
+        id: j['id'] as String,
+        type: j['type'] as String,
+        title: j['title'] as String,
+        body: j['body'] as String,
+        data: (j['data'] as Map<String, dynamic>).map((k, v) => MapEntry(k, '$v')),
+        read: j['read'] as bool,
+        createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+      );
+}

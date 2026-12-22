@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/auth/auth_controller.dart';
 import '../core/providers.dart';
 import '../features/auth/change_password_screen.dart';
+import '../features/auth/forgot_password_screen.dart';
 import '../features/auth/institution_select_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/parent_signup_screen.dart';
@@ -17,6 +18,7 @@ import '../features/comm/community_screens.dart';
 import '../features/comm/consult_screens.dart';
 import '../features/comm/survey_screens.dart';
 import '../features/parent/notice_detail_screen.dart';
+import '../features/parent/notification_center_screen.dart';
 import '../features/shuttle/shuttle_screens.dart';
 import '../features/parent/parent_home_screen.dart';
 import '../features/student/link_screen.dart';
@@ -85,11 +87,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authControllerProvider);
       final loc = state.matchedLocation;
 
-      if (!auth.loggedIn) return (loc == '/login' || (!teacher && loc == '/signup')) ? null : '/login';
+      if (!auth.loggedIn) return (loc == '/login' || loc == (teacher ? '/forgot-password' : '/signup')) ? null : '/login';
       // 임시 비밀번호로 들어온 계정은 비밀번호부터 바꾼다 (AUTH-004)
       if (auth.user!.mustChangePassword) return loc == '/password' ? null : '/password';
       if (teacher && auth.membership == null) return loc == '/institution' ? null : '/institution';
-      if (loc == '/login' || loc == '/signup' || loc == '/password' || (loc == '/institution' && auth.user!.staffMemberships.length <= 1)) return '/';
+      if (loc == '/login' || loc == '/signup' || loc == '/forgot-password' || loc == '/password' || (loc == '/institution' && auth.user!.staffMemberships.length <= 1)) return '/';
       return null;
     },
     routes: [
@@ -97,6 +99,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/password', builder: (_, __) => const ChangePasswordScreen(forced: true)),
       GoRoute(path: '/institution', builder: (_, __) => const InstitutionSelectScreen()),
       if (teacher) ...[
+        GoRoute(path: '/forgot-password', builder: (_, s) => ForgotPasswordScreen(email: s.uri.queryParameters['email'] ?? '')),
         GoRoute(path: '/', builder: (_, __) => const TeacherShell()),
         GoRoute(
           path: '/class/:id',
@@ -129,6 +132,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/settings/password', builder: (_, __) => const ChangePasswordScreen(forced: false)),
       ] else ...[
         GoRoute(path: '/', builder: (_, __) => const ParentHomeScreen()),
+        GoRoute(path: '/notifications', builder: (_, __) => const NotificationCenterScreen()),
         GoRoute(path: '/signup', builder: (_, __) => const ParentSignupScreen()),
         GoRoute(path: '/notices/:id', builder: (_, s) => NoticeDetailScreen(id: s.pathParameters['id']!)),
         // 소통 (NTC-007·008·010·011, ATT-007)

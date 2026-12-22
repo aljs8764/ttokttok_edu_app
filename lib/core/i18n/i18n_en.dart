@@ -593,4 +593,11 @@ const Map<String, String> enScreens = {
   '확인하면 보호자에게 바로 알림이 가요': 'Guardians are notified as soon as you confirm',
   '하원 처리': 'Confirm departure',
   '하원 처리 → {0}': 'Confirm → {0}',
+  '비밀번호를 잊으셨나요?': 'Forgot your password?',
+  '비밀번호 찾기': 'Reset password',
+  '임시 비밀번호 받기': 'Send temporary password',
+  '로그인으로 돌아가기': 'Back to sign in',
+  '가입한 이메일로 임시 비밀번호를 보내 드려요. 기존 비밀번호는 더 이상 쓸 수 없고 로그인된 기기는 모두 로그아웃됩니다.': 'We\'ll email you a temporary password. Your current password will stop working and all signed-in devices will be signed out.',
+  '{0} 이(가) 가입된 이메일이면 임시 비밀번호를 보냈어요. 메일이 안 보이면 스팸함도 확인해 주세요.': 'If {0} is registered, we\'ve sent a temporary password. If you don\'t see the email, check your spam folder.',
+  '받은 알림이 없습니다': 'No notifications',
 };

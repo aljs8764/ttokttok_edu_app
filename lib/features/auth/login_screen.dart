@@ -166,6 +166,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: teacher ? AppColors.ink : Colors.white))
                           : Text(tr('로그인')),
                     ),
+                    if (teacher)
+                      TextButton(
+                        style: TextButton.styleFrom(foregroundColor: AppColors.inkTextSecondary),
+                        onPressed: _busy ? null : () => context.push('/forgot-password?email=${Uri.encodeQueryComponent(_id.text.trim())}'),
+                        child: Text(tr('비밀번호를 잊으셨나요?')),
+                      ),
                     SocialLoginButtons(
                       teacher: teacher,
                       onOtp: (id) => showOtpDialog(context, ref, id),
