@@ -28,7 +28,7 @@ class ClassAttendanceController extends AutoDisposeFamilyAsyncNotifier<List<Atte
   TeacherRepository get _repo => ref.read(teacherRepositoryProvider);
 
   @override
-  Future<List<Attendance>> build(String classId) {
+  Future<List<Attendance>> build(String classId) async {
     _classId = classId;
     return _overlay(await _repo.daily(classId, DateTime.now()));
   }
