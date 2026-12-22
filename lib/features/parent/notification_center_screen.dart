@@ -74,6 +74,7 @@ class _Tile extends StatelessWidget {
         'invoice' => Icons.receipt_long_outlined,
         'shuttle' => Icons.directions_bus_outlined,
         'consult' => Icons.event_available_outlined,
+        'community' => Icons.forum_outlined,
         _ => Icons.notifications_none_rounded,
       };
 
