@@ -615,6 +615,9 @@ class _CommunityMyScreenState extends ConsumerState<CommunityMyScreen> {
   List<CommunityPost>? _posts;
   Object? _error;
 
+  /// 저장하는 동안 보여 줄 스위치 값 (null = 서버 값)
+  bool? _pushPending;
+
   @override
   void initState() {
     super.initState();
@@ -633,16 +636,41 @@ class _CommunityMyScreenState extends ConsumerState<CommunityMyScreen> {
     }
   }
 
+  Future<void> _setPush(bool on) async {
+    setState(() => _pushPending = on);
+    try {
+      await ref.read(communityRepositoryProvider).setPushEnabled(on);
+      if (!mounted) return;
+      ref.invalidate(communityMeProvider);
+      await ref.read(communityMeProvider.future);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _pushPending = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final comments = ref.watch(myCommunityCommentsProvider);
+    final me = ref.watch(communityMeProvider).valueOrNull;
     final boards = ref.watch(communityBoardsProvider).valueOrNull ?? const <CommunityBoard>[];
     String boardName(String key) => boards.where((b) => b.key == key).map((b) => b.label).firstOrNull ?? '';
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(title: Text(tr('내 활동')), bottom: TabBar(tabs: [Tab(text: tr('내 글')), Tab(text: tr('내 댓글'))])),
-        body: TabBarView(children: [
+        body: Column(children: [
+          if (me != null) ...[
+            SwitchListTile(
+              title: Text(tr('댓글·답글 알림')),
+              subtitle: Text(tr('내 글의 댓글과 내 댓글의 답글을 푸시로 받습니다.')),
+              value: _pushPending ?? me.pushEnabled,
+              onChanged: _pushPending != null ? null : _setPush,
+            ),
+            const Divider(height: 1),
+          ],
+          Expanded(child: TabBarView(children: [
           _error != null
               ? Center(child: Text(errorMessage(_error!)))
               : _posts == null
@@ -680,6 +708,7 @@ class _CommunityMyScreenState extends ConsumerState<CommunityMyScreen> {
                     },
                   ),
           ),
+          ])),
         ]),
       ),
     );

@@ -600,4 +600,6 @@ const Map<String, String> enScreens = {
   '가입한 이메일로 임시 비밀번호를 보내 드려요. 기존 비밀번호는 더 이상 쓸 수 없고 로그인된 기기는 모두 로그아웃됩니다.': 'We\'ll email you a temporary password. Your current password will stop working and all signed-in devices will be signed out.',
   '{0} 이(가) 가입된 이메일이면 임시 비밀번호를 보냈어요. 메일이 안 보이면 스팸함도 확인해 주세요.': 'If {0} is registered, we\'ve sent a temporary password. If you don\'t see the email, check your spam folder.',
   '받은 알림이 없습니다': 'No notifications',
+  '댓글·답글 알림': 'Comment and reply alerts',
+  '내 글의 댓글과 내 댓글의 답글을 푸시로 받습니다.': 'Get a push when someone comments on your post or replies to your comment.',
 };

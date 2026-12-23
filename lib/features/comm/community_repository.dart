@@ -119,12 +119,16 @@ class CommunityMe {
         sanctionedUntil = j['sanctionedUntil'] == null ? null : _ts(j['sanctionedUntil']),
         sanctionPermanent = j['sanctionPermanent'] as bool? ?? false,
         sanctionReason = j['sanctionReason'] as String?,
-        newComments = (j['newComments'] as num?)?.toInt() ?? 0;
+        newComments = (j['newComments'] as num?)?.toInt() ?? 0,
+        pushEnabled = j['pushEnabled'] as bool? ?? true;
   final bool rulesAgreed;
   final DateTime? sanctionedUntil;
   final bool sanctionPermanent;
   final String? sanctionReason;
   final int newComments;
+
+  /// 댓글·답글 푸시를 받는지 (계정 단위)
+  final bool pushEnabled;
 
   bool get sanctioned => sanctionPermanent || sanctionedUntil != null;
 }
@@ -191,6 +195,9 @@ class CommunityRepository {
   Future<CommunityMe> me() => _call(() async => CommunityMe.fromJson(_map(await _dio.get<Map<String, dynamic>>('community/me', options: _me))));
 
   Future<CommunityMe> agreeRules() => _call(() async => CommunityMe.fromJson(_map(await _dio.post<Map<String, dynamic>>('community/rules', options: _me))));
+
+  Future<CommunityMe> setPushEnabled(bool enabled) => _call(() async =>
+      CommunityMe.fromJson(_map(await _dio.put<Map<String, dynamic>>('community/me/push', options: _me, data: {'enabled': enabled}))));
 
   Future<CommunityPage> posts(String boardKey, {String sort = 'LATEST', String? category, String? q, int page = 0}) => _call(() async {
         final r = await _dio.get<Map<String, dynamic>>('community/boards/${Uri.encodeComponent(boardKey)}/posts', options: _me, queryParameters: {
