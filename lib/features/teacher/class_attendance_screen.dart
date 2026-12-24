@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
@@ -241,6 +242,7 @@ class _ClassAttendanceScreenState extends ConsumerState<ClassAttendanceScreen> w
                         separatorBuilder: (_, __) => const Divider(height: 1, indent: 14, endIndent: 14, color: AppColors.plannedBg),
                         itemBuilder: (_, i) => _StudentRow(
                           a: shown[i],
+                          onOpen: () => context.push('/students/${shown[i].studentId}?name=${Uri.encodeQueryComponent(shown[i].studentName)}'),
                           onCheckIn: () => _checkIn(shown[i]),
                           onCheckOut: () => _checkOut(shown[i]),
                           onManual: () => _manual(shown[i]),
@@ -395,9 +397,12 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _StudentRow extends StatelessWidget {
-  const _StudentRow({required this.a, required this.onCheckIn, required this.onCheckOut, required this.onManual});
+  const _StudentRow({required this.a, required this.onOpen, required this.onCheckIn, required this.onCheckOut, required this.onManual});
 
   final Attendance a;
+
+  /// 줄을 누르면 원생 상세
+  final VoidCallback onOpen;
   final VoidCallback onCheckIn;
   final VoidCallback onCheckOut;
   final VoidCallback onManual;
@@ -453,6 +458,7 @@ class _StudentRow extends StatelessWidget {
     final initial = a.studentName.length > 1 ? a.studentName.characters.elementAt(1) : a.studentName.characters.firstOrNull ?? '?';
 
     return InkWell(
+      onTap: onOpen,
       onLongPress: onManual,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 66),

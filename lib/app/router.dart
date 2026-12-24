@@ -28,6 +28,7 @@ import '../features/student/student_home_screen.dart';
 import '../features/teacher/class_attendance_screen.dart';
 import '../features/teacher/event_detail_screen.dart';
 import '../features/teacher/event_form_screen.dart';
+import '../features/teacher/student_detail_screen.dart';
 import '../features/teacher/notice_detail_screen.dart';
 import '../features/teacher/notice_form_screen.dart';
 import '../features/teacher/ops_screens.dart';
@@ -105,6 +106,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: '/class/:id',
           builder: (_, s) => ClassAttendanceScreen(classId: s.pathParameters['id']!, className: s.uri.queryParameters['name'] ?? tr('출결')),
         ),
+        GoRoute(path: '/students/:id', builder: (_, s) => StudentDetailScreen(id: s.pathParameters['id']!, name: s.uri.queryParameters['name'])),
         // 알림장 (NTC) — /notices/new 가 /notices/:id 보다 먼저 매칭돼야 한다
         GoRoute(path: '/notices/new', builder: (_, __) => const NoticeFormScreen()),
         GoRoute(path: '/notices/:id', builder: (_, s) => TeacherNoticeDetailScreen(id: s.pathParameters['id']!)),
