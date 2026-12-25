@@ -17,7 +17,7 @@ import 'router.dart';
 ///  - event  → 행사 상세
 ///  - chat   → 대화 화면, absence_request → 결석·지각 신청 목록
 /// 미등원 경고(attendance_missing) → 학부모앱은 attendance 와 같이 홈, 교사앱은 홈
-/// 두 앱 공통: community → 커뮤니티 글 (내 글의 댓글·내 댓글의 답글)
+/// 두 앱 공통: community → 커뮤니티 글 (내 글의 댓글·내 댓글의 답글), view=reports 면 내 활동의 신고 내역
 /// 학부모앱 추가: chat → 대화, survey → 설문 목록, album → 앨범 상세, absence_request → 신청 목록, invoice → 납부 내역
 void openFromPush(WidgetRef ref, PushPayload p) {
   if (!ref.read(authControllerProvider).loggedIn) return;
@@ -95,5 +95,9 @@ void openFromPush(WidgetRef ref, PushPayload p) {
 
 void _openCommunity(GoRouter router, PushPayload p) {
   final id = p.data['postId'];
+  if (p.data['view'] == 'reports') {
+    router.push('/community/me?tab=reports');
+    return;
+  }
   router.push(id != null ? '/community/posts/$id' : '/community/me');
 }

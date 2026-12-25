@@ -605,7 +605,10 @@ class _CommunityPostScreenState extends ConsumerState<CommunityPostScreen> {
 
 /// COM-009 내가 쓴 글·댓글
 class CommunityMyScreen extends ConsumerStatefulWidget {
-  const CommunityMyScreen({super.key});
+  const CommunityMyScreen({super.key, this.showReports = false});
+
+  /// 신고 처리 결과 푸시로 들어오면 '신고 내역' 탭부터 보여 준다
+  final bool showReports;
 
   @override
   ConsumerState<CommunityMyScreen> createState() => _CommunityMyScreenState();
@@ -653,18 +656,20 @@ class _CommunityMyScreenState extends ConsumerState<CommunityMyScreen> {
   @override
   Widget build(BuildContext context) {
     final comments = ref.watch(myCommunityCommentsProvider);
+    final reports = ref.watch(myCommunityReportsProvider);
     final me = ref.watch(communityMeProvider).valueOrNull;
     final boards = ref.watch(communityBoardsProvider).valueOrNull ?? const <CommunityBoard>[];
     String boardName(String key) => boards.where((b) => b.key == key).map((b) => b.label).firstOrNull ?? '';
     return DefaultTabController(
-      length: 2,
+      length: 3,
+      initialIndex: widget.showReports ? 2 : 0,
       child: Scaffold(
-        appBar: AppBar(title: Text(tr('내 활동')), bottom: TabBar(tabs: [Tab(text: tr('내 글')), Tab(text: tr('내 댓글'))])),
+        appBar: AppBar(title: Text(tr('내 활동')), bottom: TabBar(tabs: [Tab(text: tr('내 글')), Tab(text: tr('내 댓글')), Tab(text: tr('신고 내역'))])),
         body: Column(children: [
           if (me != null) ...[
             SwitchListTile(
-              title: Text(tr('댓글·답글 알림')),
-              subtitle: Text(tr('내 글의 댓글과 내 댓글의 답글을 푸시로 받습니다.')),
+              title: Text(tr('커뮤니티 알림')),
+              subtitle: Text(tr('내 글의 댓글, 내 댓글의 답글, 신고 처리 결과를 푸시로 받습니다.')),
               value: _pushPending ?? me.pushEnabled,
               onChanged: _pushPending != null ? null : _setPush,
             ),
@@ -704,6 +709,30 @@ class _CommunityMyScreenState extends ConsumerState<CommunityMyScreen> {
                             style: TextStyle(color: c.deleted ? AppColors.muted : null)),
                         subtitle: Text('${c.postTitle} · ${communityAgo(c.createdAt)}', maxLines: 1, overflow: TextOverflow.ellipsis),
                         onTap: () => context.push('/community/posts/${c.postId}'),
+                      );
+                    },
+                  ),
+          ),
+          reports.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text(errorMessage(e))),
+            data: (list) => list.isEmpty
+                ? Center(child: Text(tr('신고한 내용이 없습니다.'), style: const TextStyle(color: AppColors.textSecondary)))
+                : ListView.separated(
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final r = list[i];
+                      final reason = tr(communityReasons[r.reason] ?? r.reason);
+                      return ListTile(
+                        title: Text(communityOutcomeLabel(r.outcome)),
+                        subtitle: Text(
+                          '${r.comment ? tr('댓글 신고') : tr('글 신고')} · $reason · ${communityAgo(r.createdAt)}\n${r.postTitle ?? tr('지금은 볼 수 없는 글입니다')}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        isThreeLine: true,
+                        onTap: r.postId == null ? null : () => context.push('/community/posts/${r.postId}'),
                       );
                     },
                   ),

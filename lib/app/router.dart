@@ -72,7 +72,7 @@ GoRouter _studentRouter(Ref<Object?> ref) => GoRouter(
 /// P3-⑦ 익명 커뮤니티 (교사앱·학부모앱 공통, 학생앱 제외)
 final communityRoutes = <RouteBase>[
   GoRoute(path: '/community', builder: (_, __) => const CommunityScreen()),
-  GoRoute(path: '/community/me', builder: (_, __) => const CommunityMyScreen()),
+  GoRoute(path: '/community/me', builder: (_, s) => CommunityMyScreen(showReports: s.uri.queryParameters['tab'] == 'reports')),
   GoRoute(path: '/community/posts/:id', builder: (_, s) => CommunityPostScreen(id: s.pathParameters['id']!)),
 ];
 
