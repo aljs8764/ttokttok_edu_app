@@ -127,7 +127,7 @@ class CommunityMe {
   final String? sanctionReason;
   final int newComments;
 
-  /// 댓글·답글 푸시를 받는지 (계정 단위)
+  /// 커뮤니티 푸시(댓글·답글·신고 처리 결과)를 받는지 (계정 단위)
   final bool pushEnabled;
 
   bool get sanctioned => sanctionPermanent || sanctionedUntil != null;
@@ -148,6 +148,33 @@ class MyCommunityComment {
   final bool deleted;
   final DateTime createdAt;
 }
+
+/// 내가 한 신고와 처리 결과
+class MyCommunityReport {
+  MyCommunityReport.fromJson(Map<String, dynamic> j)
+      : comment = j['targetType'] == 'COMMENT',
+        postId = j['postId'] as String?,
+        postTitle = j['postTitle'] as String?,
+        reason = j['reason'] as String,
+        outcome = j['outcome'] as String,
+        createdAt = _ts(j['createdAt']);
+  final bool comment;
+
+  /// 숨김·삭제돼 볼 수 없는 글이면 null
+  final String? postId;
+  final String? postTitle;
+  final String reason;
+
+  /// REVIEWING · ACTIONED · KEPT
+  final String outcome;
+  final DateTime createdAt;
+}
+
+String communityOutcomeLabel(String outcome) => tr(switch (outcome) {
+      'ACTIONED' => '숨김·삭제 조치했습니다',
+      'KEPT' => '검토 결과 문제가 없었습니다',
+      _ => '검토 중입니다',
+    });
 
 const communityCategories = <String, String>{'FREE': '자유', 'QUESTION': '질문', 'INFO': '정보', 'WORRY': '고민'};
 const communityReasons = <String, String>{'ABUSE': '욕설·비방', 'PRIVACY': '개인정보 노출', 'SPAM': '광고·홍보', 'OBSCENE': '음란·유해', 'OTHER': '기타'};
@@ -240,6 +267,11 @@ class CommunityRepository {
         final r = await _dio.get<List<dynamic>>('community/me/comments', options: _me, queryParameters: {'page': 0});
         return r.data!.map((e) => MyCommunityComment.fromJson(e as Map<String, dynamic>)).toList();
       });
+
+  Future<List<MyCommunityReport>> myReports() => _call(() async {
+        final r = await _dio.get<List<dynamic>>('community/me/reports', options: _me, queryParameters: {'page': 0});
+        return r.data!.map((e) => MyCommunityReport.fromJson(e as Map<String, dynamic>)).toList();
+      });
 }
 
 final communityRepositoryProvider = Provider<CommunityRepository>((ref) => CommunityRepository(ref.watch(apiClientProvider)));
@@ -247,3 +279,4 @@ final communityBoardsProvider = FutureProvider.autoDispose<List<CommunityBoard>>
 final communityMeProvider = FutureProvider.autoDispose<CommunityMe>((ref) => ref.watch(communityRepositoryProvider).me());
 final communityPostProvider = FutureProvider.autoDispose.family<CommunityPostDetail, String>((ref, id) => ref.watch(communityRepositoryProvider).post(id));
 final myCommunityCommentsProvider = FutureProvider.autoDispose<List<MyCommunityComment>>((ref) => ref.watch(communityRepositoryProvider).myComments());
+final myCommunityReportsProvider = FutureProvider.autoDispose<List<MyCommunityReport>>((ref) => ref.watch(communityRepositoryProvider).myReports());
