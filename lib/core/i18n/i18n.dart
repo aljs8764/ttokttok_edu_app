@@ -13,6 +13,9 @@ import 'i18n_en.dart';
 /// - 날짜 형식은 tr('M월 d일 (E)') + [dateLocale].
 const _prefKey = 'ui_locale';
 
+/// 이 기기에서 고른 적은 없고 계정에서 받아온 언어 (다음 실행 때 첫 화면부터 쓰려고 저장)
+const _accountKey = 'ui_locale_account';
+
 const Map<String, String> _en = {
   // 학부모 탭
   '홈': 'Home', '알림장': 'Notices', '일정': 'Schedule', '더보기': 'More', '우리 아이': 'My kids', '일정·행사': 'Schedule & events',
@@ -54,12 +57,34 @@ class LocaleController extends Notifier<String> {
 
   Future<void> _load() async {
     try {
-      final v = (await SharedPreferences.getInstance()).getString(_prefKey);
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getString(_prefKey) ?? prefs.getString(_accountKey);
       if (v == 'en' || v == 'ko') {
         final code = v!;
         _current = code;
         state = code;
       }
+    } catch (_) {}
+  }
+
+  /// 로그인 뒤 한 번 (bootstrap): 이 기기에서 고른 언어가 있으면 계정에 저장하고, 없으면 계정 언어(웹·다른 기기에서 고른 것)를 쓴다.
+  /// 서버는 계정 언어로 푸시·알림 센터 문구를 만든다. 실패는 무시 — 다음 실행 때 다시 맞춘다
+  Future<void> syncAccount() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dio = ref.read(apiClientProvider).dio;
+      final options = Options(extra: {'noInstitution': true});
+      final chosen = prefs.getString(_prefKey);
+      if (chosen != null) {
+        await dio.put<void>('me/locale', data: {'locale': chosen}, options: options);
+        return;
+      }
+      final code = (await dio.get<Map<String, dynamic>>('me/locale', options: options)).data?['locale'];
+      // 기다리는 동안 사용자가 직접 골랐으면 그쪽이 우선
+      if ((code != 'en' && code != 'ko') || prefs.getString(_prefKey) != null) return;
+      await prefs.setString(_accountKey, code as String);
+      _current = code;
+      state = code;
     } catch (_) {}
   }
 
