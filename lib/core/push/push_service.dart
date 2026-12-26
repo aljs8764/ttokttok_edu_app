@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/flavor.dart';
 import '../auth/auth_controller.dart';
+import '../i18n/i18n.dart';
 import '../providers.dart';
 
 /// 서버가 보내는 푸시 data (ParentServices·EventServices):
@@ -73,12 +74,17 @@ class PushService {
     return p;
   }
 
-  static const channel = AndroidNotificationChannel(
-    'ttok_alerts',
-    '똑똑 알림',
-    description: '등·하원, 알림장, 행사 알림',
-    importance: Importance.high,
-  );
+  /// 안드로이드 설정 화면에 보이는 채널 이름은 화면 언어를 따른다. 같은 id 로 다시 만들면 이름만 바뀐다
+  static AndroidNotificationChannel get channel => AndroidNotificationChannel(
+        'ttok_alerts',
+        tr('똑똑 알림'),
+        description: tr('등·하원, 알림장, 행사 알림'),
+        importance: Importance.high,
+      );
+
+  Future<void> _createChannel() async {
+    await _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel);
+  }
 
   final _local = FlutterLocalNotificationsPlugin();
 
@@ -105,7 +111,8 @@ class PushService {
           if (p != null) _taps.add(PushPayload.decode(p));
         },
       );
-      await _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel);
+      await _createChannel();
+      _ref.listen<String>(localeProvider, (_, __) => unawaited(_createChannel()));
       final launch = await _local.getNotificationAppLaunchDetails();
       final p = launch?.notificationResponse?.payload;
       if (launch?.didNotificationLaunchApp == true && p != null) _pendingTap = PushPayload.decode(p);
@@ -135,6 +142,7 @@ class PushService {
     _messages.add(payload);
     final n = m.notification;
     if (n == null || !Platform.isAndroid) return;
+    final channel = PushService.channel;
     await _local.show(
       id: m.hashCode & 0x7fffffff,
       title: n.title,

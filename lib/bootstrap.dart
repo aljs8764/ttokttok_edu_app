@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -6,6 +8,7 @@ import 'app/app.dart';
 import 'app/flavor.dart';
 import 'core/auth/auth_controller.dart';
 import 'core/auth/social_sdk.dart';
+import 'core/i18n/i18n.dart';
 import 'core/providers.dart';
 import 'core/push/push_service.dart';
 import 'features/student/student_api.dart';
@@ -28,6 +31,13 @@ Future<void> bootstrap(Flavor flavor) async {
 
   // FCM: Firebase 설정 파일이 있으면 켜고, 로그인 상태가 되면 PUT /me/devices 로 기기를 등록한다 (학생앱 제외)
   await container.read(pushServiceProvider).init();
+
+  // SET-007: 로그인되면(세션 복원 포함) 화면 언어와 계정 언어를 맞춘다 — 푸시 문구가 계정 언어를 따른다
+  if (flavor != Flavor.student) {
+    container.listen<bool>(authControllerProvider.select((s) => s.loggedIn), (_, loggedIn) {
+      if (loggedIn) unawaited(container.read(localeProvider.notifier).syncAccount());
+    }, fireImmediately: true);
+  }
 
   runApp(UncontrolledProviderScope(container: container, child: const TtokApp()));
 }

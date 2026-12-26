@@ -204,6 +204,8 @@ class _AccountMenu extends ConsumerWidget {
             showAttendanceTutorial(context);
           case 'pw':
             context.push('/settings/password');
+          case 'language':
+            ref.read(localeProvider.notifier).set(currentLocale == 'en' ? 'ko' : 'en');
           case 'logout':
             ref.read(authControllerProvider.notifier).logout();
         }
@@ -218,6 +220,8 @@ class _AccountMenu extends ConsumerWidget {
         PopupMenuItem(value: 'tutorial', child: Text(tr('출결 사용법 보기'))),
         PopupMenuItem(value: 'social', child: Text(tr('간편 로그인 연결'))),
         PopupMenuItem(value: 'pw', child: Text(tr('비밀번호 변경'))),
+        // 바꿀 언어를 그 언어로 보여 준다 (읽지 못하는 언어에 갇히지 않게)
+        PopupMenuItem(value: 'language', child: Text(currentLocale == 'en' ? '언어: 한국어로 바꾸기' : 'Language: switch to English')),
         PopupMenuItem(value: 'logout', child: Text(tr('로그아웃'))),
       ],
     );
