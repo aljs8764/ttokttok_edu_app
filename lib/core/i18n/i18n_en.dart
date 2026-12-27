@@ -250,6 +250,7 @@ const Map<String, String> enScreens = {
   '마감 {0}': 'Closes {0}',
   '마감된 설문입니다.': 'This survey is closed.',
   '메시지를 입력하세요': 'Type a message',
+  '명단': 'RSVP',
   '명단 접기': 'Hide list',
   '모든 자녀의 응답을 마쳤습니다.': 'You\'ve responded for all your children.',
   '모든 정류장을 지났습니다.': 'All stops have been passed.',

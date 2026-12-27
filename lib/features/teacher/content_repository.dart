@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
+import '../../core/i18n/i18n.dart';
 import '../../core/providers.dart';
 import '../parent/models.dart' show FileAttachment;
 import 'content_models.dart';
@@ -99,7 +100,7 @@ class ContentRepository {
         final r = await _dio.get<List<int>>('events/$id/responses.xlsx', options: Options(responseType: ResponseType.bytes));
         final safe = title.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '_');
         final dir = await getTemporaryDirectory();
-        final file = File('${dir.path}/${safe.isEmpty ? '행사' : safe}_명단.xlsx');
+        final file = File('${dir.path}/${safe.isEmpty ? tr('행사') : safe}_${tr('명단')}.xlsx');
         await file.writeAsBytes(r.data!, flush: true);
         return file.path;
       });
