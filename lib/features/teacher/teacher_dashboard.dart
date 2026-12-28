@@ -9,8 +9,10 @@ import '../../core/api/api_error.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/providers.dart';
+import 'teacher_layout.dart';
 
 // DASH-018~023 교사 대시보드 (앱): 홈 상단 요약 카드 + '오늘 할 일' 화면.
+// 항목 켜기·순서는 teacher_layout.dart (DASH-017).
 // API: GET /dashboard/teacher, POST /staff-memos/{id}/ack, POST /staff-attendance/check-in|check-out
 
 typedef Json = Map<String, dynamic>;
@@ -128,86 +130,114 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
   @override
   Widget build(BuildContext context) {
     final q = ref.watch(teacherTodayProvider);
+    // 배치를 못 읽으면 기본 배치로 보여 준다. 읽는 동안은 기다려 항목이 뒤바뀌며 깜빡이지 않게 한다
+    final layout = ref.watch(teacherLayoutProvider);
+    final widgets = layout.valueOrNull ?? mergeTeacherLayout(const []);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('오늘 할 일'))),
+      appBar: AppBar(title: Text(tr('오늘 할 일')), actions: const [TeacherLayoutButton(), SizedBox(width: 4)]),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(teacherTodayProvider.future),
-        child: q.when(
+        child: layout.isLoading && !layout.hasValue && !layout.hasError ? const Center(child: CircularProgressIndicator()) : q.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(children: [
             Padding(padding: const EdgeInsets.all(24), child: Text(errorMessage(e), textAlign: TextAlign.center)),
             Center(child: TextButton(onPressed: () => ref.invalidate(teacherTodayProvider), child: Text(tr('다시 시도')))),
           ]),
-          data: (d) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _section(tr('오늘 내 수업'), d.classes.isEmpty ? [_empty(tr('오늘 수업 없음'))] : d.classes.map(_classTile).toList()),
-              _section(tr('출결 할 일'), d.attendanceTodo == 0 ? [_empty(tr('처리할 출결이 없습니다'))] : [
-                ...d.notArrived.map((s) => _studentTile(s, tr('미등원 · 수업 시작 {0}분 경과', [s['minutes']]), AppColors.error)),
-                ...d.notCheckedOut.map((s) => _studentTile(s, tr('수업 끝나고 {0}분 · 하원 처리 안 됨', [s['minutes']]), AppColors.warning)),
-                ...d.absenceRequests.map((r) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.event_busy_outlined),
-                      title: Text('${r['studentName']} · ${tr(_absKind(r['kind']))}${r['expectedTime'] != null ? ' ${r['expectedTime']}' : ''}'),
-                      subtitle: r['reason'] != null ? Text('${r['reason']}') : null,
-                      trailing: Text(tr('확인 대기'), style: const TextStyle(color: AppColors.warning, fontSize: 12)),
-                      onTap: () => context.push('/absence'),
-                    )),
-              ]),
-              _section(tr('오늘 원생 주의 정보'), d.cautions.isEmpty ? [_empty(tr('오늘 특별히 챙길 원생이 없습니다'))] : d.cautions.map(_cautionTile).toList()),
-              _section(tr('소통 할 일'), d.commTodo == 0 ? [_empty(tr('답장·재발송할 것이 없습니다'))] : [
-                ...d.consults.map((c) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.support_agent),
-                      title: Text(tr('{0} 상담 · {1}', [_hm(c['startsAt']), c['studentName'] ?? '-'])),
-                      subtitle: c['topic'] != null ? Text('${c['topic']}') : null,
-                      onTap: () => context.push('/consults'),
-                    )),
-                ...d.conversations.map((c) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.chat_bubble_outline),
-                      title: Text(tr('{0} 보호자', [c['studentName']])),
-                      subtitle: c['preview'] != null ? Text('${c['preview']}', maxLines: 1, overflow: TextOverflow.ellipsis) : null,
-                      trailing: _badge('${c['unread']}', AppColors.warning),
-                      onTap: () => context.push('/chat/${c['conversationId']}?title=${Uri.encodeComponent(tr('{0} 보호자', [c['studentName']]))}&staff=true'),
-                    )),
-                ...d.notices.map((n) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.description_outlined),
-                      title: Text('${n['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(tr('안 읽음 {0}명', [n['unread']])),
-                      onTap: () => context.push('/notices/${n['noticeId']}'),
-                    )),
-                ...d.events.map((e) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.event_outlined),
-                      title: Text('${e['title']}'),
-                      subtitle: Text(tr('응답 마감 {0}', [DateFormat('M/d HH:mm').format(_ts(e['deadline'])!)])),
-                      trailing: _badge(tr('미응답 {0}', [e['noResponse']]), AppColors.warning),
-                      onTap: () => context.push('/events/${e['eventId']}'),
-                    )),
-              ]),
-              if (d.progressMissing.isNotEmpty)
-                _section(tr('진도 기록'), [
-                  ...d.progressMissing.map((p) => ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.menu_book_outlined),
-                        title: Text('${p['classroomName']}'),
-                        subtitle: Text(tr('{0} 수업 끝 · 진도 미기록', [p['endTime']])),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(tr('진도는 관리자 웹의 반 관리 > 교재·진도에서 기록합니다.'), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                  ),
-                ]),
-              _workSection(d),
-              _section(tr('받은 교직원 공지'), d.memos.isEmpty ? [_empty(tr('받은 공지가 없습니다'))] : d.memos.map(_memoTile).toList()),
-            ],
-          ),
+          data: (d) {
+            final blocks = _blocks(d);
+            final visible = [for (final w in widgets.where((w) => w.visible)) ...?blocks[w.key]];
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: visible.isNotEmpty
+                  ? visible
+                  : [
+                      const SizedBox(height: 80),
+                      Text(tr('보여 줄 항목이 없습니다.\n오른쪽 위 버튼에서 항목을 고르세요.'),
+                          textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+                    ],
+            );
+          },
         ),
       ),
     );
   }
+
+  /// 위젯 key([teacherWidgetLabels]) → 화면 조각
+  Map<String, List<Widget>> _blocks(TeacherToday d) => {
+        'today-classes': [
+          _section(tr('오늘 내 수업'), d.classes.isEmpty ? [_empty(tr('오늘 수업 없음'))] : d.classes.map(_classTile).toList()),
+        ],
+        'attendance-todo': [
+          _section(tr('출결 할 일'), d.attendanceTodo == 0 ? [_empty(tr('처리할 출결이 없습니다'))] : [
+            ...d.notArrived.map((s) => _studentTile(s, tr('미등원 · 수업 시작 {0}분 경과', [s['minutes']]), AppColors.error)),
+            ...d.notCheckedOut.map((s) => _studentTile(s, tr('수업 끝나고 {0}분 · 하원 처리 안 됨', [s['minutes']]), AppColors.warning)),
+            ...d.absenceRequests.map((r) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.event_busy_outlined),
+                  title: Text('${r['studentName']} · ${tr(_absKind(r['kind']))}${r['expectedTime'] != null ? ' ${r['expectedTime']}' : ''}'),
+                  subtitle: r['reason'] != null ? Text('${r['reason']}') : null,
+                  trailing: Text(tr('확인 대기'), style: const TextStyle(color: AppColors.warning, fontSize: 12)),
+                  onTap: () => context.push('/absence'),
+                )),
+          ]),
+        ],
+        'cautions': [
+          _section(tr('오늘 원생 주의 정보'), d.cautions.isEmpty ? [_empty(tr('오늘 특별히 챙길 원생이 없습니다'))] : d.cautions.map(_cautionTile).toList()),
+        ],
+        'comm-todo': [
+          _section(tr('소통 할 일'), d.commTodo == 0 ? [_empty(tr('답장·재발송할 것이 없습니다'))] : [
+            ...d.consults.map((c) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.support_agent),
+                  title: Text(tr('{0} 상담 · {1}', [_hm(c['startsAt']), c['studentName'] ?? '-'])),
+                  subtitle: c['topic'] != null ? Text('${c['topic']}') : null,
+                  onTap: () => context.push('/consults'),
+                )),
+            ...d.conversations.map((c) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.chat_bubble_outline),
+                  title: Text(tr('{0} 보호자', [c['studentName']])),
+                  subtitle: c['preview'] != null ? Text('${c['preview']}', maxLines: 1, overflow: TextOverflow.ellipsis) : null,
+                  trailing: _badge('${c['unread']}', AppColors.warning),
+                  onTap: () => context.push('/chat/${c['conversationId']}?title=${Uri.encodeComponent(tr('{0} 보호자', [c['studentName']]))}&staff=true'),
+                )),
+            ...d.notices.map((n) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text('${n['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(tr('안 읽음 {0}명', [n['unread']])),
+                  onTap: () => context.push('/notices/${n['noticeId']}'),
+                )),
+            ...d.events.map((e) => ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.event_outlined),
+                  title: Text('${e['title']}'),
+                  subtitle: Text(tr('응답 마감 {0}', [DateFormat('M/d HH:mm').format(_ts(e['deadline'])!)])),
+                  trailing: _badge(tr('미응답 {0}', [e['noResponse']]), AppColors.warning),
+                  onTap: () => context.push('/events/${e['eventId']}'),
+                )),
+          ]),
+        ],
+        'progress': [
+          if (d.progressMissing.isNotEmpty)
+            _section(tr('진도 기록'), [
+              ...d.progressMissing.map((p) => ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: Text('${p['classroomName']}'),
+                    subtitle: Text(tr('{0} 수업 끝 · 진도 미기록', [p['endTime']])),
+                  )),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(tr('진도는 관리자 웹의 반 관리 > 교재·진도에서 기록합니다.'), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ),
+            ]),
+        ],
+        'work-memos': [
+          _workSection(d),
+          _section(tr('받은 교직원 공지'), d.memos.isEmpty ? [_empty(tr('받은 공지가 없습니다'))] : d.memos.map(_memoTile).toList()),
+        ],
+      };
 
   Widget _section(String title, List<Widget> children) => Card(
         margin: const EdgeInsets.only(bottom: 12),
