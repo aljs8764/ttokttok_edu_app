@@ -90,6 +90,31 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
 
   bool get _valid => _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && _targets.isNotEmpty && _scheduleError == null && !_locked;
 
+  List<String> get _classIds => [for (final t in _targets) if (t.scope == 'CLASS' && t.id != null) t.id!];
+
+  /// CLS-005 고른 반의 최근 진도·숙제를 본문 끝에 붙인다
+  Future<void> _quoteProgress() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final text = await ref.read(contentRepositoryProvider).progressQuote(_classIds);
+      if (!mounted) return;
+      final body = _body.text.trimRight();
+      final next = body.isEmpty ? text : '$body\n\n$text';
+      if (text.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(tr('고른 반에 기록된 진도가 없습니다. 반 출결 화면 위쪽의 진도·숙제에서 먼저 기록하세요.'))));
+      } else if (next.length > 5000) {
+        messenger.showSnackBar(SnackBar(content: Text(tr('본문이 5,000자를 넘어 붙일 수 없습니다'))));
+      } else {
+        _body.text = next;
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _submit() async {
     setState(() {
       _busy = true;
@@ -167,6 +192,16 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(labelText: tr('내용'), alignLabelWithHint: true),
                   ),
+                  // 대상에서 반을 골라야 쓸 수 있다 (웹과 같은 기준)
+                  if (_classIds.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: enabled ? _quoteProgress : null,
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: Text(tr('진도 불러오기')),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   AttachmentField(value: _attachments, enabled: enabled, onChanged: (v) => setState(() => _attachments = v)),
                   if (_kind == NoticeKind.announcement)

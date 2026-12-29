@@ -21,6 +21,12 @@ class ContentRepository {
 
   static const maxFileBytes = 20 * 1024 * 1024;
 
+  /// CLS-005 고른 반들의 가장 최근 진도·숙제 문구 (알림장 본문에 붙인다). 기록이 없으면 빈 문자열
+  Future<String> progressQuote(List<String> classIds) => _call(() async {
+        final r = await _dio.post<Map<String, dynamic>>('curriculum/quote', data: {'classroomIds': classIds});
+        return (r.data!['text'] as String).trim();
+      });
+
   // ───────── 알림장 ─────────
 
   Future<PageOf<TeacherNotice>> notices(int page, {NoticeKind? kind, NoticeStatus? status}) => _call(() async {

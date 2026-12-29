@@ -226,11 +226,9 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
                     leading: const Icon(Icons.menu_book_outlined),
                     title: Text('${p['classroomName']}'),
                     subtitle: Text(tr('{0} 수업 끝 · 진도 미기록', [p['endTime']])),
+                    trailing: const Icon(Icons.edit_outlined, size: 20),
+                    onTap: () => context.push('/class/${p['classroomId']}/progress?name=${Uri.encodeQueryComponent('${p['classroomName']}')}&new=1'),
                   )),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(tr('진도는 관리자 웹의 반 관리 > 교재·진도에서 기록합니다.'), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              ),
             ]),
         ],
         'work-memos': [
