@@ -195,6 +195,11 @@ class _ClassAttendanceScreenState extends ConsumerState<ClassAttendanceScreen> w
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.textSecondary)),
         ]),
         actions: [
+          IconButton(
+            tooltip: tr('진도·숙제'),
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => context.push('/class/${widget.classId}/progress?name=${Uri.encodeQueryComponent(widget.className)}'),
+          ),
           ValueListenableBuilder<bool>(
             valueListenable: connected,
             builder: (_, on, __) => Tooltip(

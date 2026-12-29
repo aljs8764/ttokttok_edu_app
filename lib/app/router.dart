@@ -32,6 +32,7 @@ import '../features/teacher/student_detail_screen.dart';
 import '../features/teacher/notice_detail_screen.dart';
 import '../features/teacher/notice_form_screen.dart';
 import '../features/teacher/ops_screens.dart';
+import '../features/teacher/progress_screen.dart';
 import '../features/teacher/teacher_dashboard.dart';
 import '../features/teacher/teacher_shell.dart';
 import 'flavor.dart';
@@ -105,6 +106,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/class/:id',
           builder: (_, s) => ClassAttendanceScreen(classId: s.pathParameters['id']!, className: s.uri.queryParameters['name'] ?? tr('출결')),
+        ),
+        GoRoute(
+          path: '/class/:id/progress',
+          builder: (_, s) => ClassProgressScreen(
+            classId: s.pathParameters['id']!,
+            className: s.uri.queryParameters['name'] ?? '',
+            compose: s.uri.queryParameters['new'] == '1',
+          ),
         ),
         GoRoute(path: '/students/:id', builder: (_, s) => StudentDetailScreen(id: s.pathParameters['id']!, name: s.uri.queryParameters['name'])),
         // 알림장 (NTC) — /notices/new 가 /notices/:id 보다 먼저 매칭돼야 한다
