@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../comm/comm_models.dart' show Album;
 import 'content_models.dart';
 import 'content_repository.dart';
 
@@ -112,3 +113,7 @@ void invalidateEvents(WidgetRef ref, {String? id}) {
   ref.invalidate(eventsProvider);
   if (id != null) ref.invalidate(eventSummaryProvider(id));
 }
+
+/// NTC-011 교직원 앨범 — 다운로드 링크가 5분만 유효해 화면을 열 때마다 새로 받는다
+final staffAlbumsProvider = FutureProvider.autoDispose<List<Album>>((ref) => ref.watch(contentRepositoryProvider).albums());
+final staffAlbumProvider = FutureProvider.autoDispose.family<Album, String>((ref, id) => ref.watch(contentRepositoryProvider).album(id));

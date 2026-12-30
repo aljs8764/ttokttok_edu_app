@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -9,6 +10,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/providers.dart';
+import '../comm/comm_models.dart' show Album;
 import '../parent/models.dart' show FileAttachment;
 import 'content_models.dart';
 
@@ -19,7 +21,8 @@ class ContentRepository {
   final ApiClient _api;
   Dio get _dio => _api.dio;
 
-  static const maxFileBytes = 20 * 1024 * 1024;
+  static const _maxFileMb = 20;
+  static const _maxAlbumMb = 100;
 
   /// CLS-005 고른 반들의 가장 최근 진도·숙제 문구 (알림장 본문에 붙인다). 기록이 없으면 빈 문자열
   Future<String> progressQuote(List<String> classIds) => _call(() async {
@@ -46,7 +49,7 @@ class ContentRepository {
 
   /// 작성 + 즉시/예약 발송. 네트워크 오류면 같은 Idempotency-Key 로 다시 보내 중복 발송을 막는다.
   Future<TeacherNotice> createNotice(NoticeDraft d) =>
-      _write((o) => _dio.post<Map<String, dynamic>>('notices', data: d.toJson(), options: o), TeacherNotice.fromJson);
+      _write('notices', d.toJson(), TeacherNotice.fromJson);
 
   /// 예약 건 수정 (발송 후엔 불가)
   Future<TeacherNotice> updateNotice(String id, NoticeDraft d) => _call(() async {
@@ -78,7 +81,7 @@ class ContentRepository {
       });
 
   Future<SchoolEvent> createEvent(EventDraft d) =>
-      _write((o) => _dio.post<Map<String, dynamic>>('events', data: d.toCreateJson(), options: o), SchoolEvent.fromJson);
+      _write('events', d.toCreateJson(), SchoolEvent.fromJson);
 
   Future<SchoolEvent> updateEvent(String id, EventDraft d) => _call(() async {
         final r = await _dio.patch<Map<String, dynamic>>('events/$id', data: d.toUpdateJson());
@@ -111,6 +114,24 @@ class ContentRepository {
         return file.path;
       });
 
+  // ───────── 앨범 (NTC-011) ─────────
+
+  /// 최근 50개. 교사는 본인이 올린 것만, 원장·실장은 기관 전체
+  Future<List<Album>> albums() => _call(() async {
+        final r = await _dio.get<List<dynamic>>('albums', queryParameters: {'size': 50});
+        return [for (final j in r.data!) Album.fromJson(j as Map<String, dynamic>)];
+      });
+
+  Future<Album> album(String id) => _call(() async {
+        final r = await _dio.get<Map<String, dynamic>>('albums/$id');
+        return Album.fromJson(r.data!);
+      });
+
+  Future<Album> createAlbum({required String title, String? description, required List<String> fileIds, required List<Target> targets}) =>
+      _write('albums', {'title': title, 'description': description, 'files': fileIds, 'targets': [for (final t in targets) t.toRequest()]}, Album.fromJson);
+
+  Future<void> deleteAlbum(String id) => _call(() => _dio.delete<dynamic>('albums/$id'));
+
   // ───────── 대상 선택·첨부 ─────────
 
   /// 이름·보호자 번호 뒷 4자리로 재원생 검색
@@ -123,14 +144,22 @@ class ContentRepository {
   Future<FileAttachment> uploadNoticeImage(XFile picked) => uploadNoticeFile(picked.path, picked.name);
 
   /// 사진·PDF 공통. 형식은 파일 이름 확장자로 판단한다.
-  Future<FileAttachment> uploadNoticeFile(String path, String name) => _call(() async {
+  Future<FileAttachment> uploadNoticeFile(String path, String name) => _upload(path, name, purpose: 'NOTICE_ATTACHMENT', maxMb: _maxFileMb, mime: _mimeOf(name));
+
+  /// 앨범 사진·영상. 서버가 받지 않는 형식(3gp·webm 등)은 올리기 전에 알린다.
+  Future<FileAttachment> uploadAlbumMedia(XFile picked) async {
+    final mime = albumMime(picked.name);
+    if (mime == null) throw ApiException(400, 'INVALID_FILE_TYPE', tr('사진(jpg·png·heic)이나 영상(mp4·mov)만 올릴 수 있습니다'));
+    return _upload(picked.path, picked.name, purpose: 'ALBUM_MEDIA', maxMb: _maxAlbumMb, mime: mime);
+  }
+
+  Future<FileAttachment> _upload(String path, String name, {required String purpose, required int maxMb, required String mime}) => _call(() async {
         final file = File(path);
         final size = await file.length();
-        if (size > maxFileBytes) throw ApiException(400, 'FILE_TOO_LARGE', '20MB 이하 파일만 올릴 수 있습니다');
-        final mime = _mimeOf(name);
+        if (size > maxMb * 1024 * 1024) throw ApiException(400, 'FILE_TOO_LARGE', tr('{0}MB 이하 파일만 올릴 수 있습니다', [maxMb]));
 
         final presign = await _dio.post<Map<String, dynamic>>('files/presign', data: {
-          'purpose': 'NOTICE_ATTACHMENT',
+          'purpose': purpose,
           'filename': name,
           'mime': mime,
           'size': size,
@@ -152,12 +181,21 @@ class ContentRepository {
           );
         } on DioException catch (e) {
           if (e.response == null) rethrow; // 네트워크 오류는 공통 메시지로
-          throw ApiException(e.response!.statusCode, 'UPLOAD_FAILED', '파일 업로드에 실패했습니다 (${e.response!.statusCode})');
+          throw ApiException(e.response!.statusCode, 'UPLOAD_FAILED', tr('파일 업로드에 실패했습니다 ({0})', [e.response!.statusCode]));
         }
 
         final done = await _dio.post<Map<String, dynamic>>('files/$fileId/complete');
         return FileAttachment.fromJson(done.data!);
       });
+
+  static String? albumMime(String name) => switch (name.toLowerCase().split('.').last) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'heic' => 'image/heic',
+        'mp4' => 'video/mp4',
+        'mov' => 'video/quicktime',
+        _ => null,
+      };
 
   static String _mimeOf(String name) {
     final n = name.toLowerCase();
@@ -167,15 +205,23 @@ class ContentRepository {
     return 'image/jpeg';
   }
 
-  /// 같은 키로 최대 3번 (0.5s, 1s 간격). 서버가 같은 키를 이미 처리했으면 그 결과를 돌려준다.
-  Future<T> _write<T>(Future<Response<Map<String, dynamic>>> Function(Options) send, T Function(Map<String, dynamic>) parse) async {
-    final key = ApiClient.newIdempotencyKey();
+  /// 보냈는지 알 수 없게 끝난 작성 요청의 키 (경로+본문 → 키)
+  final _unsettled = <String, String>{};
+
+  /// 작성(POST). 응답을 못 받으면 같은 Idempotency-Key 로 최대 3번 (0.5s, 1s 간격) — 서버가 이미 처리했으면 그 결과를 돌려준다.
+  /// 그래도 실패해 사용자가 같은 내용으로 다시 눌러도 같은 키를 써서 학부모에게 두 번 가지 않게 한다.
+  Future<T> _write<T>(String path, Map<String, dynamic> body, T Function(Map<String, dynamic>) parse) async {
+    final slot = '$path ${jsonEncode(body)}';
+    final key = _unsettled.putIfAbsent(slot, ApiClient.newIdempotencyKey);
     for (var attempt = 0;; attempt++) {
       try {
-        final r = await send(Options(headers: {'Idempotency-Key': key}));
+        final r = await _dio.post<Map<String, dynamic>>(path, data: body, options: Options(headers: {'Idempotency-Key': key}));
+        _unsettled.remove(slot);
         return parse(r.data!);
       } catch (e) {
         final err = ApiException.from(e);
+        // 5xx 는 중간 서버가 끊은 것일 수 있어(서버는 처리했을 수 있음) 키를 남긴다
+        if ((err.status ?? 500) < 500) _unsettled.remove(slot);
         if (!err.isNetwork || attempt >= 2) throw err;
         await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
       }
