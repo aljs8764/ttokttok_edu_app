@@ -192,6 +192,8 @@ class _AccountMenu extends ConsumerWidget {
             context.push('/institution');
           case 'work':
             context.push('/staff-attendance');
+          case 'album':
+            context.push('/albums');
           case 'shuttle':
             context.push('/shuttle-drive');
           case 'consult':
@@ -214,6 +216,7 @@ class _AccountMenu extends ConsumerWidget {
         PopupMenuItem(enabled: false, child: Text('${auth.user?.name ?? ''} · ${auth.membership?.role.label ?? ''}')),
         if (multi) PopupMenuItem(value: 'inst', child: Text(tr('기관 바꾸기'))),
         PopupMenuItem(value: 'work', child: Text(tr('출퇴근'))),
+        PopupMenuItem(value: 'album', child: Text(tr('앨범'))),
         PopupMenuItem(value: 'shuttle', child: Text(tr('셔틀 운행'))),
         PopupMenuItem(value: 'consult', child: Text(tr('상담 예약'))),
         PopupMenuItem(value: 'community', child: Text(tr('커뮤니티'))),

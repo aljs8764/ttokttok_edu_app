@@ -25,6 +25,7 @@ import '../features/student/link_screen.dart';
 import '../features/student/scan_screen.dart';
 import '../features/student/student_api.dart';
 import '../features/student/student_home_screen.dart';
+import '../features/teacher/album_form_screen.dart';
 import '../features/teacher/class_attendance_screen.dart';
 import '../features/teacher/event_detail_screen.dart';
 import '../features/teacher/event_form_screen.dart';
@@ -116,6 +117,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
         GoRoute(path: '/students/:id', builder: (_, s) => StudentDetailScreen(id: s.pathParameters['id']!, name: s.uri.queryParameters['name'])),
+        // 앨범 (NTC-011) — /albums/new 가 먼저
+        GoRoute(path: '/albums', builder: (_, __) => const AlbumListScreen(staff: true)),
+        GoRoute(path: '/albums/new', builder: (_, __) => const AlbumFormScreen()),
+        GoRoute(path: '/albums/:id', builder: (_, s) => AlbumDetailScreen(id: s.pathParameters['id']!, staff: true)),
         // 알림장 (NTC) — /notices/new 가 /notices/:id 보다 먼저 매칭돼야 한다
         GoRoute(path: '/notices/new', builder: (_, __) => const NoticeFormScreen()),
         GoRoute(path: '/notices/:id', builder: (_, s) => TeacherNoticeDetailScreen(id: s.pathParameters['id']!)),

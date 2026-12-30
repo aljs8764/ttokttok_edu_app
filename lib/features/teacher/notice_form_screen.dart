@@ -37,6 +37,7 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
 
   bool _loading = false;
   bool _locked = false; // 이미 발송·취소된 건은 수정 불가
+  bool _uploading = false;
   bool _busy = false;
   String? _error;
 
@@ -88,7 +89,7 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
     return null;
   }
 
-  bool get _valid => _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && _targets.isNotEmpty && _scheduleError == null && !_locked;
+  bool get _valid => _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && _targets.isNotEmpty && _scheduleError == null && !_locked && !_uploading;
 
   List<String> get _classIds => [for (final t in _targets) if (t.scope == 'CLASS' && t.id != null) t.id!];
 
@@ -203,7 +204,12 @@ class _NoticeFormScreenState extends ConsumerState<NoticeFormScreen> {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  AttachmentField(value: _attachments, enabled: enabled, onChanged: (v) => setState(() => _attachments = v)),
+                  AttachmentField(
+                    value: _attachments,
+                    enabled: enabled,
+                    onChanged: (v) => setState(() => _attachments = v),
+                    onUploading: (v) => setState(() => _uploading = v),
+                  ),
                   if (_kind == NoticeKind.announcement)
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,

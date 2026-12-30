@@ -19,7 +19,9 @@ class TeacherNoticesTab extends ConsumerWidget {
     final notices = ref.watch(noticesProvider);
     final filter = ref.watch(noticeFilterProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('알림장'))),
+      appBar: AppBar(title: Text(tr('알림장')), actions: [
+        IconButton(tooltip: tr('앨범'), icon: const Icon(Icons.photo_library_outlined), onPressed: () => context.push('/albums')),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/notices/new'),
         icon: const Icon(Icons.edit_outlined),

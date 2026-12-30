@@ -181,7 +181,7 @@ class AlbumItem {
 }
 
 class Album {
-  const Album({required this.id, required this.institutionName, required this.title, required this.authorName, required this.createdAt, required this.itemCount, required this.items, this.description});
+  const Album({required this.id, required this.institutionName, required this.title, required this.authorName, required this.createdAt, required this.itemCount, required this.items, this.description, this.recipients});
 
   final String id;
   final String institutionName;
@@ -192,6 +192,9 @@ class Album {
   final int itemCount;
   final List<AlbumItem> items;
 
+  /// 공개한 원생 수 (교직원 화면에서만)
+  final int? recipients;
+
   factory Album.fromJson(Map<String, dynamic> j) => Album(
         id: j['id'] as String,
         institutionName: j['institutionName'] as String? ?? '',
@@ -201,5 +204,6 @@ class Album {
         createdAt: _t(j['createdAt'])!,
         itemCount: (j['itemCount'] as num?)?.toInt() ?? 0,
         items: (j['items'] as List? ?? const []).map((e) => AlbumItem(file: FileAttachment.fromJson(e as Map<String, dynamic>))).toList(),
+        recipients: (j['recipients'] as num?)?.toInt(),
       );
 }
