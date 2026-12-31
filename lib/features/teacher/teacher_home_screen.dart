@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme.dart';
 import '../../core/api/api_error.dart';
 import '../../core/auth/auth_controller.dart';
+import 'menu_access.dart';
 import 'models.dart';
 import 'teacher_providers.dart';
 import 'teacher_dashboard.dart';
@@ -21,11 +22,14 @@ class TeacherHomeScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final classes = ref.watch(classesProvider);
     final now = DateTime.now();
+    final off = ref.watch(disabledMenusProvider);
+    final dashboardOn = !off.contains(TeacherMenu.dashboard);
 
     final classCount = classes.valueOrNull?.length;
     // 반별 오늘 출결 숫자 (DASH API classes[]: classroomId·present·scheduled·absent) — 없으면 숫자 칸을 숨긴다
     final todayCounts = {
-      for (final c in ref.watch(teacherTodayProvider).valueOrNull?.classes ?? const <Map<String, dynamic>>[]) '${c['classroomId']}': c,
+      if (dashboardOn)
+        for (final c in ref.watch(teacherTodayProvider).valueOrNull?.classes ?? const <Map<String, dynamic>>[]) '${c['classroomId']}': c,
     };
     final multi = (auth.user?.staffMemberships.length ?? 0) > 1;
 
@@ -59,6 +63,7 @@ class TeacherHomeScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () {
+          ref.invalidate(institutionMenusProvider);
           ref.invalidate(teacherTodayProvider);
           return ref.refresh(classesProvider.future);
         },
@@ -74,10 +79,10 @@ class TeacherHomeScreen extends ConsumerWidget {
             // DASH-018~023: 맨 위 '오늘 할 일' 요약 → 누르면 교사 대시보드. 맨 아래 '알림장 쓰기'
             return ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              itemCount: sorted.length + 2,
+              itemCount: sorted.length + (off.contains(TeacherMenu.notices) ? 1 : 2),
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, i) {
-                if (i == 0) return const TodaySummaryCard();
+                if (i == 0) return dashboardOn ? const TodaySummaryCard() : const SizedBox.shrink();
                 if (i == sorted.length + 1) {
                   return FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
@@ -184,6 +189,7 @@ class _AccountMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final multi = (auth.user?.staffMemberships.length ?? 0) > 1;
+    final off = ref.watch(disabledMenusProvider);
     return PopupMenuButton<String>(
       icon: const Icon(Icons.account_circle_outlined),
       onSelected: (v) {
@@ -215,11 +221,11 @@ class _AccountMenu extends ConsumerWidget {
       itemBuilder: (_) => [
         PopupMenuItem(enabled: false, child: Text('${auth.user?.name ?? ''} · ${auth.membership?.role.label ?? ''}')),
         if (multi) PopupMenuItem(value: 'inst', child: Text(tr('기관 바꾸기'))),
-        PopupMenuItem(value: 'work', child: Text(tr('출퇴근'))),
-        PopupMenuItem(value: 'album', child: Text(tr('앨범'))),
-        PopupMenuItem(value: 'shuttle', child: Text(tr('셔틀 운행'))),
-        PopupMenuItem(value: 'consult', child: Text(tr('상담 예약'))),
-        PopupMenuItem(value: 'community', child: Text(tr('커뮤니티'))),
+        if (!off.contains(TeacherMenu.staffAttendance)) PopupMenuItem(value: 'work', child: Text(tr('출퇴근'))),
+        if (!off.contains(TeacherMenu.albums)) PopupMenuItem(value: 'album', child: Text(tr('앨범'))),
+        if (!off.contains(TeacherMenu.shuttle)) PopupMenuItem(value: 'shuttle', child: Text(tr('셔틀 운행'))),
+        if (!off.contains(TeacherMenu.consults)) PopupMenuItem(value: 'consult', child: Text(tr('상담 예약'))),
+        if (!off.contains(TeacherMenu.community)) PopupMenuItem(value: 'community', child: Text(tr('커뮤니티'))),
         PopupMenuItem(value: 'tutorial', child: Text(tr('출결 사용법 보기'))),
         PopupMenuItem(value: 'social', child: Text(tr('간편 로그인 연결'))),
         PopupMenuItem(value: 'pw', child: Text(tr('비밀번호 변경'))),

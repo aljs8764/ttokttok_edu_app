@@ -9,6 +9,7 @@ import '../../core/api/api_error.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/providers.dart';
+import 'menu_access.dart';
 import 'teacher_layout.dart';
 
 // DASH-018~023 교사 대시보드 (앱): 홈 상단 요약 카드 + '오늘 할 일' 화면.
@@ -34,6 +35,27 @@ class TeacherToday {
   List<Json> get progressMissing => _list('progressMissing');
   List<Json> get memos => _list('memos');
   Json get work => raw['work'] as Json? ?? const {};
+
+  static const _menuOf = {
+    'absenceRequests': TeacherMenu.absence,
+    'conversations': TeacherMenu.messages,
+    'notices': TeacherMenu.notices,
+    'events': TeacherMenu.events,
+    'consults': TeacherMenu.consults,
+  };
+
+  /// 끈 메뉴의 할 일을 뺀다 — 눌러도 열 수 없다 (SAAS-008)
+  TeacherToday without(Set<String> disabledMenus) {
+    if (disabledMenus.isEmpty) return this;
+    return TeacherToday({
+      for (final e in raw.entries)
+        if (!disabledMenus.contains(_menuOf[e.key])) e.key: e.value,
+      'work': {
+        ...work,
+        if (disabledMenus.contains(TeacherMenu.shuttle)) ...{'runningTripId': null, 'hasShuttleRoutes': false},
+      },
+    });
+  }
 
   int get attendanceTodo => notArrived.length + notCheckedOut.length + absenceRequests.length;
   int get commTodo => conversations.length + notices.length + events.length + consults.length;
@@ -63,7 +85,8 @@ class TodaySummaryCard extends ConsumerWidget {
     return q.when(
       loading: () => const SizedBox(height: 4, child: LinearProgressIndicator()),
       error: (_, __) => const SizedBox.shrink(),
-      data: (d) {
+      data: (today) {
+        final d = today.without(ref.watch(disabledMenusProvider));
         final items = <(IconData, String, int, Color)>[
           (Icons.how_to_reg_outlined, tr('출결 할 일'), d.attendanceTodo, AppColors.error),
           (Icons.health_and_safety_outlined, tr('주의 원생'), d.cautions.length, AppColors.warning),
@@ -132,6 +155,7 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
     final q = ref.watch(teacherTodayProvider);
     // 배치를 못 읽으면 기본 배치로 보여 준다. 읽는 동안은 기다려 항목이 뒤바뀌며 깜빡이지 않게 한다
     final layout = ref.watch(teacherLayoutProvider);
+    final off = ref.watch(disabledMenusProvider);
     final widgets = layout.valueOrNull ?? mergeTeacherLayout(const []);
     return Scaffold(
       appBar: AppBar(title: Text(tr('오늘 할 일')), actions: const [TeacherLayoutButton(), SizedBox(width: 4)]),
@@ -144,7 +168,7 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
             Center(child: TextButton(onPressed: () => ref.invalidate(teacherTodayProvider), child: Text(tr('다시 시도')))),
           ]),
           data: (d) {
-            final blocks = _blocks(d);
+            final blocks = _blocks(d.without(off), canPunch: !off.contains(TeacherMenu.staffAttendance));
             final visible = [for (final w in widgets.where((w) => w.visible)) ...?blocks[w.key]];
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -163,7 +187,7 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
   }
 
   /// 위젯 key([teacherWidgetLabels]) → 화면 조각
-  Map<String, List<Widget>> _blocks(TeacherToday d) => {
+  Map<String, List<Widget>> _blocks(TeacherToday d, {required bool canPunch}) => {
         'today-classes': [
           _section(tr('오늘 내 수업'), d.classes.isEmpty ? [_empty(tr('오늘 수업 없음'))] : d.classes.map(_classTile).toList()),
         ],
@@ -232,7 +256,7 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
             ]),
         ],
         'work-memos': [
-          _workSection(d),
+          _workSection(d, canPunch: canPunch),
           _section(tr('받은 교직원 공지'), d.memos.isEmpty ? [_empty(tr('받은 공지가 없습니다'))] : d.memos.map(_memoTile).toList()),
         ],
       };
@@ -309,7 +333,7 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
     return ListTile(dense: true, leading: Icon(icon, color: color), title: Text('${c['studentName']} · ${c['classroomName']}'), subtitle: Text(line));
   }
 
-  Widget _workSection(TeacherToday d) {
+  Widget _workSection(TeacherToday d, {required bool canPunch}) {
     final w = d.work;
     final checkIn = w['checkInAt'], checkOut = w['checkOutAt'];
     final minutes = (w['weekMinutes'] as num? ?? 0).toInt();
@@ -319,11 +343,13 @@ class _TeacherTodayScreenState extends ConsumerState<TeacherTodayScreen> {
         leading: const Icon(Icons.badge_outlined),
         title: Text(checkIn == null ? tr('아직 출근 전입니다') : tr('출근 {0} · 퇴근 {1}', [_hm(checkIn), checkOut == null ? '-' : _hm(checkOut)])),
         subtitle: Text(tr('이번 주 근무 {0}', ['${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}'])),
-        trailing: checkIn == null
-            ? FilledButton(onPressed: _busy ? null : () => _post('staff-attendance/check-in'), child: Text(tr('출근')))
-            : checkOut == null
-                ? OutlinedButton(onPressed: _busy ? null : () => _post('staff-attendance/check-out'), child: Text(tr('퇴근')))
-                : null,
+        trailing: !canPunch
+            ? null
+            : checkIn == null
+                ? FilledButton(onPressed: _busy ? null : () => _post('staff-attendance/check-in'), child: Text(tr('출근')))
+                : checkOut == null
+                    ? OutlinedButton(onPressed: _busy ? null : () => _post('staff-attendance/check-out'), child: Text(tr('퇴근')))
+                    : null,
       ),
       if (w['runningTripId'] != null)
         ListTile(

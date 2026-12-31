@@ -8,6 +8,7 @@ import '../../core/widgets/date_time_field.dart';
 import '../../core/widgets/pill.dart';
 import 'content_models.dart';
 import 'content_providers.dart';
+import 'menu_access.dart';
 import '../../core/i18n/i18n.dart';
 
 /// NTC-004 알림장 탭 — 내가 보낸·예약한 알림장 (원장·실장은 기관 전체). 누르면 상세(수신 확인), + 로 작성.
@@ -20,7 +21,8 @@ class TeacherNoticesTab extends ConsumerWidget {
     final filter = ref.watch(noticeFilterProvider);
     return Scaffold(
       appBar: AppBar(title: Text(tr('알림장')), actions: [
-        IconButton(tooltip: tr('앨범'), icon: const Icon(Icons.photo_library_outlined), onPressed: () => context.push('/albums')),
+        if (!ref.watch(disabledMenusProvider).contains(TeacherMenu.albums))
+          IconButton(tooltip: tr('앨범'), icon: const Icon(Icons.photo_library_outlined), onPressed: () => context.push('/albums')),
       ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/notices/new'),

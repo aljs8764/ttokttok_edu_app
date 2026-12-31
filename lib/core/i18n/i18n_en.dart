@@ -687,4 +687,5 @@ const Map<String, String> enScreens = {
   '상담 내용': 'Note',
   '학부모에게 공개': 'Show to parents',
   '켜면 학부모앱의 상담 기록에 보입니다.': "When on, parents can see it in the parent app's counseling notes.",
+  '이 기관에서 사용하지 않는 메뉴입니다': 'This menu is not enabled for this institution.',
 };
