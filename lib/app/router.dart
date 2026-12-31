@@ -30,6 +30,7 @@ import '../features/teacher/class_attendance_screen.dart';
 import '../features/teacher/event_detail_screen.dart';
 import '../features/teacher/event_form_screen.dart';
 import '../features/teacher/student_detail_screen.dart';
+import '../features/teacher/menu_access.dart';
 import '../features/teacher/notice_detail_screen.dart';
 import '../features/teacher/notice_form_screen.dart';
 import '../features/teacher/ops_screens.dart';
@@ -118,31 +119,34 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         GoRoute(path: '/students/:id', builder: (_, s) => StudentDetailScreen(id: s.pathParameters['id']!, name: s.uri.queryParameters['name'])),
         // 앨범 (NTC-011) — /albums/new 가 먼저
-        GoRoute(path: '/albums', builder: (_, __) => const AlbumListScreen(staff: true)),
-        GoRoute(path: '/albums/new', builder: (_, __) => const AlbumFormScreen()),
-        GoRoute(path: '/albums/:id', builder: (_, s) => AlbumDetailScreen(id: s.pathParameters['id']!, staff: true)),
+        GoRoute(path: '/albums', builder: (_, __) => const MenuGate(menu: TeacherMenu.albums, child: AlbumListScreen(staff: true))),
+        GoRoute(path: '/albums/new', builder: (_, __) => const MenuGate(menu: TeacherMenu.albums, child: AlbumFormScreen())),
+        GoRoute(path: '/albums/:id', builder: (_, s) => MenuGate(menu: TeacherMenu.albums, child: AlbumDetailScreen(id: s.pathParameters['id']!, staff: true))),
         // 알림장 (NTC) — /notices/new 가 /notices/:id 보다 먼저 매칭돼야 한다
-        GoRoute(path: '/notices/new', builder: (_, __) => const NoticeFormScreen()),
-        GoRoute(path: '/notices/:id', builder: (_, s) => TeacherNoticeDetailScreen(id: s.pathParameters['id']!)),
-        GoRoute(path: '/notices/:id/edit', builder: (_, s) => NoticeFormScreen(id: s.pathParameters['id'])),
+        GoRoute(path: '/notices/new', builder: (_, __) => const MenuGate(menu: TeacherMenu.notices, child: NoticeFormScreen())),
+        GoRoute(path: '/notices/:id', builder: (_, s) => MenuGate(menu: TeacherMenu.notices, child: TeacherNoticeDetailScreen(id: s.pathParameters['id']!))),
+        GoRoute(path: '/notices/:id/edit', builder: (_, s) => MenuGate(menu: TeacherMenu.notices, child: NoticeFormScreen(id: s.pathParameters['id']))),
         // 행사 (EVT)
-        GoRoute(path: '/events/new', builder: (_, __) => const EventFormScreen()),
-        GoRoute(path: '/events/:id', builder: (_, s) => TeacherEventDetailScreen(id: s.pathParameters['id']!)),
-        GoRoute(path: '/events/:id/edit', builder: (_, s) => EventFormScreen(id: s.pathParameters['id'])),
+        GoRoute(path: '/events/new', builder: (_, __) => const MenuGate(menu: TeacherMenu.events, child: EventFormScreen())),
+        GoRoute(path: '/events/:id', builder: (_, s) => MenuGate(menu: TeacherMenu.events, child: TeacherEventDetailScreen(id: s.pathParameters['id']!))),
+        GoRoute(path: '/events/:id/edit', builder: (_, s) => MenuGate(menu: TeacherMenu.events, child: EventFormScreen(id: s.pathParameters['id']))),
         // 소통 (NTC-007·008, ATT-007)
         GoRoute(
           path: '/chat/:id',
-          builder: (_, s) => ChatThreadScreen(
-            id: s.pathParameters['id']!,
-            title: s.uri.queryParameters['title'] ?? tr('메시지'),
-            staff: s.uri.queryParameters['staff'] == 'true',
+          builder: (_, s) => MenuGate(
+            menu: TeacherMenu.messages,
+            child: ChatThreadScreen(
+              id: s.pathParameters['id']!,
+              title: s.uri.queryParameters['title'] ?? tr('메시지'),
+              staff: s.uri.queryParameters['staff'] == 'true',
+            ),
           ),
         ),
-        GoRoute(path: '/today', builder: (_, __) => const TeacherTodayScreen()),
-        GoRoute(path: '/absence', builder: (_, __) => const StaffAbsenceScreen()),
-        GoRoute(path: '/staff-attendance', builder: (_, __) => const StaffCheckInScreen()),
-        GoRoute(path: '/shuttle-drive', builder: (_, __) => const ShuttleDriveScreen()),
-        GoRoute(path: '/consults', builder: (_, __) => const TeacherConsultScreen()),
+        GoRoute(path: '/today', builder: (_, __) => const MenuGate(menu: TeacherMenu.dashboard, child: TeacherTodayScreen())),
+        GoRoute(path: '/absence', builder: (_, __) => const MenuGate(menu: TeacherMenu.absence, child: StaffAbsenceScreen())),
+        GoRoute(path: '/staff-attendance', builder: (_, __) => const MenuGate(menu: TeacherMenu.staffAttendance, child: StaffCheckInScreen())),
+        GoRoute(path: '/shuttle-drive', builder: (_, __) => const MenuGate(menu: TeacherMenu.shuttle, child: ShuttleDriveScreen())),
+        GoRoute(path: '/consults', builder: (_, __) => const MenuGate(menu: TeacherMenu.consults, child: TeacherConsultScreen())),
         ...communityRoutes,
         GoRoute(path: '/settings/social', builder: (_, __) => const SocialLinkScreen()),
         GoRoute(path: '/settings/password', builder: (_, __) => const ChangePasswordScreen(forced: false)),
