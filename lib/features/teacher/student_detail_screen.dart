@@ -8,6 +8,8 @@ import '../../core/api/api_error.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/i18n/i18n.dart';
 import '../../core/providers.dart';
+import 'menu_access.dart';
+import 'new_chat.dart';
 import 'ops_screens.dart' show healthAlertsProvider;
 
 // STU-008~010 교사앱 원생 상세: 기본 정보·보호자, 건강·알레르기(보기·고치기), 상담일지(쓰기·고치기·지우기).
@@ -152,7 +154,7 @@ class StudentDetailScreen extends ConsumerWidget {
         data: (s) => RefreshIndicator(
           onRefresh: () => _refresh(ref),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
-            _BasicCard(s),
+            _BasicCard(s, id: id),
             const SizedBox(height: 12),
             _HealthCard(id),
             const SizedBox(height: 12),
@@ -204,12 +206,13 @@ class _Line extends StatelessWidget {
       );
 }
 
-class _BasicCard extends StatelessWidget {
-  const _BasicCard(this.s);
+class _BasicCard extends ConsumerWidget {
+  const _BasicCard(this.s, {required this.id});
   final StudentDetail s;
+  final String id;
 
   @override
-  Widget build(BuildContext context) => _Section(title: tr('기본 정보'), children: [
+  Widget build(BuildContext context, WidgetRef ref) => _Section(title: tr('기본 정보'), children: [
         if (s.status != 'ACTIVE') _Line(tr('재원 상태'), s.status == 'PAUSED' ? tr('휴원') : tr('퇴원')),
         _Line(tr('다니는 반'), s.classNames.isEmpty ? '-' : s.classNames.join(', ')),
         if (s.birthDate != null) _Line(tr('생년월일'), DateFormat('yyyy.MM.dd').format(s.birthDate!)),
@@ -240,6 +243,13 @@ class _BasicCard extends StatelessWidget {
                 onPressed: () => launchUrl(Uri(scheme: 'tel', path: g.phone.replaceAll('-', ''))),
               ),
           ]),
+        // 앱에 연결된 보호자가 있어야 대화를 열 수 있다 (NTC-008)
+        if (s.guardians.any((g) => g.linked) && !ref.watch(disabledMenusProvider).contains(TeacherMenu.messages))
+          OutlinedButton.icon(
+            onPressed: () => startNewChat(context, ref, studentId: id),
+            icon: const Icon(Icons.chat_bubble_outline, size: 18),
+            label: Text(tr('보호자에게 메시지')),
+          ),
       ]);
 }
 

@@ -35,6 +35,12 @@ class CommRepository {
         return Conversation.fromJson(r.data!);
       });
 
+  /// 교직원이 먼저 말 걸기 — 앱에 연결된 보호자마다 대화 하나씩. 연결된 보호자가 없으면 오류(NO_LINKED_GUARDIAN)
+  Future<List<Conversation>> openAsStaff(String studentId) => _call(() async {
+        final r = await _dio.post<List<dynamic>>('conversations/open', data: {'studentId': studentId});
+        return r.data!.map((e) => Conversation.fromJson(e as Map<String, dynamic>)).toList();
+      });
+
   /// 최신순으로 내려온다
   Future<List<ChatMessage>> messages(String id, {required bool staff}) => _call(() async {
         final r = await _dio.get<List<dynamic>>('${_base(staff)}/$id/messages', options: _opt(staff), queryParameters: {'limit': 100});

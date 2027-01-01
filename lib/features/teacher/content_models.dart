@@ -59,12 +59,17 @@ class PageOf<T> {
 
 /// 원생 검색 결과 (GET /students)
 class StudentRef {
-  const StudentRef({required this.id, required this.name});
+  const StudentRef({required this.id, required this.name, this.classroomIds = const []});
 
   final String id;
   final String name;
+  final List<String> classroomIds;
 
-  factory StudentRef.fromJson(Map<String, dynamic> j) => StudentRef(id: j['id'] as String, name: j['name'] as String);
+  factory StudentRef.fromJson(Map<String, dynamic> j) => StudentRef(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        classroomIds: (j['classroomIds'] as List<dynamic>? ?? const []).cast<String>(),
+      );
 }
 
 // ───────── 알림장 ─────────
