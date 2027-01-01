@@ -27,6 +27,7 @@ class _TeacherEventsTabState extends ConsumerState<TeacherEventsTab> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('행사'))),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'new-event', // 탭들이 한 화면에 함께 있어 태그가 겹치면 안 된다
         onPressed: () => context.push('/events/new'),
         icon: const Icon(Icons.event_available_outlined),
         label: Text(tr('행사 만들기')),

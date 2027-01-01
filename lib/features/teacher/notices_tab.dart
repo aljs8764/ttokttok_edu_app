@@ -25,6 +25,7 @@ class TeacherNoticesTab extends ConsumerWidget {
           IconButton(tooltip: tr('앨범'), icon: const Icon(Icons.photo_library_outlined), onPressed: () => context.push('/albums')),
       ]),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'new-notice', // 탭들이 한 화면에 함께 있어 태그가 겹치면 안 된다
         onPressed: () => context.push('/notices/new'),
         icon: const Icon(Icons.edit_outlined),
         label: Text(tr('알림장 쓰기')),

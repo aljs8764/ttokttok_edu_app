@@ -10,6 +10,7 @@ import '../../core/api/api_error.dart';
 import '../../core/realtime/stomp_service.dart';
 import 'comm_models.dart';
 import 'comm_repository.dart';
+import '../teacher/new_chat.dart';
 import '../../core/i18n/i18n.dart';
 
 /// 대화 목록 — 학부모(`staff: false`)와 교직원(`staff: true`)이 같이 쓴다.
@@ -58,20 +59,33 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 const SizedBox(height: 120),
                 Center(
                   child: Text(
-                    widget.staff ? tr('아직 대화가 없습니다.\n학부모가 알림장에 회신하거나 말을 걸면 여기에 모입니다.') : tr('아직 대화가 없습니다.\n알림장에서 "선생님께 회신"을 눌러 시작해 보세요.'),
+                    widget.staff ? tr('아직 대화가 없습니다.\n"새 대화"로 먼저 말을 걸거나, 학부모가 알림장에 회신하면 여기에 모입니다.') : tr('아직 대화가 없습니다.\n알림장에서 "선생님께 회신"을 눌러 시작해 보세요.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
                   ),
                 ),
               ])
             : ListView.separated(
+                // 마지막 줄이 '새 대화' 버튼에 가리지 않게
+                padding: widget.staff ? const EdgeInsets.only(bottom: 88) : null,
                 itemCount: items.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (_, i) => _tile(context, items[i]),
               ),
       ),
     );
-    return Scaffold(appBar: AppBar(title: Text(tr('메시지'))), body: body);
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('메시지'))),
+      floatingActionButton: widget.staff
+          ? FloatingActionButton.extended(
+              heroTag: 'new-chat',
+              onPressed: () => startNewChat(context, ref),
+              icon: const Icon(Icons.add_comment_outlined),
+              label: Text(tr('새 대화')),
+            )
+          : null,
+      body: body,
+    );
   }
 
   Widget _tile(BuildContext context, Conversation c) {

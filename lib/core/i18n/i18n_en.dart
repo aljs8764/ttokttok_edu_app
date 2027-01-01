@@ -294,7 +294,7 @@ const Map<String, String> enScreens = {
   '아이 · 기관': 'Child · institution',
   '아이 카드의 [출석]을 누르면 바로 등원 처리되고, 학부모님께 알림이 갑니다.': 'Tap [Present] on a child\'s card to check them in instantly; parents are notified.',
   '아직 대화가 없습니다.\n알림장에서 "선생님께 회신"을 눌러 시작해 보세요.': 'No conversations yet.\nTap "Reply to teacher" on a notice to start one.',
-  '아직 대화가 없습니다.\n학부모가 알림장에 회신하거나 말을 걸면 여기에 모입니다.': 'No conversations yet.\nThey appear here when parents reply to a notice or message you.',
+  '아직 대화가 없습니다.\n"새 대화"로 먼저 말을 걸거나, 학부모가 알림장에 회신하면 여기에 모입니다.': 'No conversations yet.\nTap "New message" to start one, or wait for parents to reply to a notice.',
   '아직 등·하원 기록이 없습니다': 'No check-ins or check-outs yet',
   '아직 보내지 못했습니다. 네트워크를 확인하세요': 'Couldn\'t send yet. Please check the network',
   '아직 연결된 기기가 없어요': 'No devices linked yet',
@@ -687,5 +687,9 @@ const Map<String, String> enScreens = {
   '상담 내용': 'Note',
   '학부모에게 공개': 'Show to parents',
   '켜면 학부모앱의 상담 기록에 보입니다.': "When on, parents can see it in the parent app's counseling notes.",
+  '새 대화': 'New message',
+  '누구에게 보낼까요?': 'Who is this for?',
+  '원생 찾기': 'Find a student',
+  '보호자에게 메시지': 'Message guardian',
   '이 기관에서 사용하지 않는 메뉴입니다': 'This menu is not enabled for this institution.',
 };
