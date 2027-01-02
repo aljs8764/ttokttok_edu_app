@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ttokttok_app/app/flavor.dart';
 import 'package:ttokttok_app/core/providers.dart';
@@ -36,6 +37,9 @@ Future<void> _show(WidgetTester tester, void Function(RequestOptions, RequestInt
 }
 
 void main() {
+  // 앱은 bootstrap 에서 한다
+  setUpAll(() => initializeDateFormatting('ko'));
+
   test('상담 시간은 길이와 쉬는 시간만큼 띄워 만든다', () {
     final t = consultTimes(DateTime(2030, 3, 4, 16), minutes: 20, count: 2, breakMinutes: 10);
     expect(t, [

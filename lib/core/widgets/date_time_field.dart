@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../i18n/i18n.dart';
-import '../i18n/i18n.dart';
 
 /// "10월 7일 (수) 14:30"
 String formatDateTime(DateTime d) => DateFormat(tr('M월 d일 (E) HH:mm'), dateLocale()).format(d);
