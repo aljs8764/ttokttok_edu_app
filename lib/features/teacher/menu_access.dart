@@ -8,10 +8,10 @@ import '../../core/i18n/i18n.dart';
 import '../../core/providers.dart';
 
 // SAAS-008 메뉴 그룹에서 끈 메뉴. 서버가 그 메뉴의 API 를 403 MENU_DISABLED 로 막으므로 교사앱도 들어가는 곳을 숨긴다.
+// 대시보드(/dashboard)를 꺼도 '오늘 할 일'은 남긴다 (서버도 /dashboard/teacher 는 막지 않는다).
 // 키는 관리자 웹 경로 — 백엔드 MenuAccessInterceptor 의 표와 같아야 한다. API: GET /institution/menus
 
 abstract final class TeacherMenu {
-  static const dashboard = '/dashboard';
   static const notices = '/notices';
   static const events = '/events';
   static const messages = '/messages';

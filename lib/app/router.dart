@@ -142,7 +142,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ),
-        GoRoute(path: '/today', builder: (_, __) => const MenuGate(menu: TeacherMenu.dashboard, child: TeacherTodayScreen())),
+        GoRoute(path: '/today', builder: (_, __) => const TeacherTodayScreen()),
         GoRoute(path: '/absence', builder: (_, __) => const MenuGate(menu: TeacherMenu.absence, child: StaffAbsenceScreen())),
         GoRoute(path: '/staff-attendance', builder: (_, __) => const MenuGate(menu: TeacherMenu.staffAttendance, child: StaffCheckInScreen())),
         GoRoute(path: '/shuttle-drive', builder: (_, __) => const MenuGate(menu: TeacherMenu.shuttle, child: ShuttleDriveScreen())),
