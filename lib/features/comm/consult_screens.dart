@@ -5,10 +5,12 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../core/api/api_error.dart';
+import '../../core/auth/auth_controller.dart';
 import '../../core/providers.dart';
 import '../parent/models.dart';
 import '../parent/parent_providers.dart';
 import '../../core/i18n/i18n.dart';
+import 'consult_open_sheet.dart';
 
 /// NTC-008 후반 상담 예약 (학부모: 빈 시간 고르기·내 예약 / 교사: 내 상담 목록)
 /// + STU-010 상담일지·CLS-003 시간표 학부모 화면 (API 는 ③에서 만들어 둠)
@@ -268,28 +270,97 @@ class _Mine extends ConsumerWidget {
 }
 
 // ───────── 교사앱: 내 상담 ─────────
+/// 서버가 90일 뒤까지 열 수 있게 하므로 그 끝까지 본다
 final teacherConsultsProvider = FutureProvider.autoDispose<List<ConsultSlot>>((ref) async {
-  final r = await ref.watch(apiClientProvider).dio.get<List<dynamic>>('consult-slots');
+  final ymd = DateFormat('yyyy-MM-dd', 'en');
+  final now = DateTime.now();
+  final r = await ref.watch(apiClientProvider).dio.get<List<dynamic>>('consult-slots', queryParameters: {
+    'from': ymd.format(now),
+    'to': ymd.format(DateTime(now.year, now.month, now.day + 90)),
+  });
   return _slots(r.data);
 });
 
 class TeacherConsultScreen extends ConsumerWidget {
   const TeacherConsultScreen({super.key});
 
+  void _say(BuildContext context, String text) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final r = await showModalBottomSheet<(int, int)>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const ConsultOpenSheet(),
+    );
+    if (r == null || !context.mounted) return;
+    ref.invalidate(teacherConsultsProvider);
+    final (opened, skipped) = r;
+    _say(context, skipped > 0 ? tr('상담 시간 {0}개를 열었어요. {1}개는 이미 연 시간과 겹쳐서 뺐어요.', [opened, skipped]) : tr('상담 시간 {0}개를 열었어요.', [opened]));
+  }
+
   Future<void> _act(BuildContext context, WidgetRef ref, ConsultSlot s, String op) async {
-    try {
-      await ref.read(apiClientProvider).dio.post<Map<String, dynamic>>('consult-slots/${s.id}/$op', data: op == 'cancel' ? {'reason': null} : null);
-      ref.invalidate(teacherConsultsProvider);
-    } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessage(e))));
+    String? reason;
+    if (op == 'cancel') {
+      reason = await _askReason(context, s);
+      if (reason == null) return;
     }
+    if (!context.mounted) return;
+    final dio = ref.read(apiClientProvider).dio;
+    try {
+      if (op == 'delete') {
+        await dio.delete<void>('consult-slots/${s.id}');
+      } else {
+        await dio.post<Map<String, dynamic>>('consult-slots/${s.id}/$op', data: op == 'cancel' ? {'reason': reason!.isEmpty ? null : reason} : null);
+      }
+    } catch (e) {
+      if (context.mounted) _say(context, errorMessage(e));
+    }
+    // 실패했을 때도 다시 읽는다 — 그 사이 학부모가 예약했을 수 있다
+    if (context.mounted) ref.invalidate(teacherConsultsProvider);
+  }
+
+  /// 그만두면 null, 사유 없이 취소하면 빈 문자열
+  Future<String?> _askReason(BuildContext context, ConsultSlot s) {
+    var text = '';
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('예약을 취소할까요?')),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${_md.format(s.startsAt)} ${s.timeLabel}${s.studentName != null ? ' · ${s.studentName}' : ''}'),
+            const SizedBox(height: 12),
+            TextField(
+              maxLength: 200,
+              onChanged: (v) => text = v,
+              decoration: InputDecoration(labelText: tr('취소 사유 (선택)'), helperText: tr('학부모에게 알림으로 갑니다.')),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('아니요'))),
+          FilledButton(onPressed: () => Navigator.pop(c, text.trim()), child: Text(tr('취소하기'))),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(teacherConsultsProvider);
+    // 원장·실장에게는 기관의 모든 상담이 보이므로 누구의 상담인지 함께 적는다
+    final manager = ref.watch(authControllerProvider).membership?.role.isManager ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(tr('상담 예약'))),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'open-consult',
+        onPressed: () => _open(context, ref),
+        icon: const Icon(Icons.add),
+        label: Text(tr('상담 시간 열기')),
+      ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(teacherConsultsProvider),
         child: list.when(
@@ -297,22 +368,28 @@ class TeacherConsultScreen extends ConsumerWidget {
           error: (e, _) => ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(errorMessage(e)))]),
           data: (slots) => slots.isEmpty
               ? ListView(children: [
-                  Padding(padding: EdgeInsets.all(24), child: Text(tr('앞으로 2주 동안 열린 상담 시간이 없습니다.\n상담 시간은 관리자 웹 "상담 예약"에서 엽니다.'), textAlign: TextAlign.center)),
+                  Padding(padding: const EdgeInsets.all(24), child: Text(tr('열어 둔 상담 시간이 없습니다.\n상담 시간을 열면 학부모가 앱에서 예약할 수 있어요.'), textAlign: TextAlign.center)),
                 ])
-              : ListView(padding: const EdgeInsets.all(16), children: [
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
                   for (final s in slots)
                     Card(
                       child: ListTile(
                         title: Text('${_md.format(s.startsAt)} ${s.timeLabel}'),
-                        subtitle: Text(s.studentName != null
-                            ? '${s.studentName} · ${s.bookedByName ?? ''}${s.topic != null ? '\n${s.topic}' : ''}'
-                            : '${_statusLabel(s.status)} · ${s.modeLabel}'),
-                        trailing: s.status == 'BOOKED'
+                        subtitle: Text([
+                          if (manager) tr('{0} 선생님', [s.teacherName]),
+                          '${_statusLabel(s.status)} · ${s.modeLabel}${s.location != null ? ' · ${s.location}' : ''}',
+                          if (s.studentName != null) '${s.studentName} · ${s.bookedByName ?? ''}',
+                          if (s.topic != null) s.topic!,
+                          if (s.cancelReason != null) s.cancelReason!,
+                        ].join('\n')),
+                        trailing: s.status == 'BOOKED' || s.status == 'OPEN'
                             ? PopupMenuButton<String>(
                                 onSelected: (op) => _act(context, ref, s, op),
-                                itemBuilder: (_) => [PopupMenuItem(value: 'done', child: Text(tr('상담 완료'))), PopupMenuItem(value: 'cancel', child: Text(tr('취소(학부모에게 알림)')))],
+                                itemBuilder: (_) => s.status == 'BOOKED'
+                                    ? [PopupMenuItem(value: 'done', child: Text(tr('상담 완료'))), PopupMenuItem(value: 'cancel', child: Text(tr('취소(학부모에게 알림)')))]
+                                    : [PopupMenuItem(value: 'delete', child: Text(tr('이 시간 닫기')))],
                               )
-                            : Text(_statusLabel(s.status), style: const TextStyle(color: AppColors.textSecondary)),
+                            : null,
                       ),
                     ),
                 ]),
