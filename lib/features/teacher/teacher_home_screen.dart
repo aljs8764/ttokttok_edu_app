@@ -23,13 +23,11 @@ class TeacherHomeScreen extends ConsumerWidget {
     final classes = ref.watch(classesProvider);
     final now = DateTime.now();
     final off = ref.watch(disabledMenusProvider);
-    final dashboardOn = !off.contains(TeacherMenu.dashboard);
 
     final classCount = classes.valueOrNull?.length;
     // 반별 오늘 출결 숫자 (DASH API classes[]: classroomId·present·scheduled·absent) — 없으면 숫자 칸을 숨긴다
     final todayCounts = {
-      if (dashboardOn)
-        for (final c in ref.watch(teacherTodayProvider).valueOrNull?.classes ?? const <Map<String, dynamic>>[]) '${c['classroomId']}': c,
+      for (final c in ref.watch(teacherTodayProvider).valueOrNull?.classes ?? const <Map<String, dynamic>>[]) '${c['classroomId']}': c,
     };
     final multi = (auth.user?.staffMemberships.length ?? 0) > 1;
 
@@ -82,7 +80,7 @@ class TeacherHomeScreen extends ConsumerWidget {
               itemCount: sorted.length + (off.contains(TeacherMenu.notices) ? 1 : 2),
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, i) {
-                if (i == 0) return dashboardOn ? const TodaySummaryCard() : const SizedBox.shrink();
+                if (i == 0) return const TodaySummaryCard();
                 if (i == sorted.length + 1) {
                   return FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
